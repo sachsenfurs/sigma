@@ -10,9 +10,9 @@
         "@rollup/plugin-inject": "^5.0.5",
         "@tailwindcss/forms": "^0.5.7",
         "@tailwindcss/typography": "^0.5.20",
-        "@vitejs/plugin-vue": "^6.0.11",
+        "@vitejs/plugin-vue": "^6.1.1",
         "autoprefixer": "^10.7.1",
-        "axios": "^1.21.1",
+        "axios": "^1.22.0",
         "bootstrap": "^5.3.9",
         "laravel-vite-plugin": "^3.2.1",
         "postcss": "^8.5.34",
@@ -21,7 +21,7 @@
         "sass": "^1.108.2",
         "sass-loader": "^17.1.1",
         "tailwindcss": "^3.4.19",
-        "vite": "^8.4.0",
+        "vite": "^8.4.1",
         "vue-loader": "^17.4.2"
     },
     "dependencies": {
@@ -32,12 +32,12 @@
         "@fullcalendar/resource-timeline": "^6.1.22",
         "@fullcalendar/scrollgrid": "^6.1.14",
         "@fullcalendar/vue3": "^6.1.22",
-        "alpinejs": "^3.17.5",
+        "alpinejs": "^3.17.6",
         "bootstrap-icons": "^1.13.2",
         "jquery": "^4.1.0",
         "laravel-vue-i18n": "^2.9.0",
-        "marked": "^18.3.0",
-        "vue": "^3.5.46"
+        "marked": "^18.4.0",
+        "vue": "^3.5.47"
     },
     "type": "module"
 }
