@@ -2,12 +2,13 @@
 
 namespace App\Services;
 
+use DeepL\DeepLClient;
 use DeepL\DeepLException;
 use Illuminate\Support\Facades\Cache;
 
 class Translator
 {
-    private ?\DeepL\Translator $translator = null;
+    private ?DeepLClient $translator = null;
 
     public function __construct(
         private readonly ?string $authKey,
@@ -16,10 +17,8 @@ class Translator
     ) {
         $this->sourceLang = $this->parseLanguage($this->sourceLang);
 
-        try {
-            $this->translator = new \DeepL\Translator($this->authKey ?? "");
-        } catch(DeepLException $e) {
-
+        if (filled($this->authKey)) {
+            $this->translator = new DeepLClient($this->authKey);
         }
     }
 
@@ -47,7 +46,7 @@ class Translator
                     $targetLang
                 );
 
-                return $result->text;
+                return $result?->text;
             }) ?? $text;
         } catch(\Exception $e) {
             return $text;

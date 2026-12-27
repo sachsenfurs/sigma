@@ -7,10 +7,15 @@ use App\Filament\Resources\SocialResource\Pages;
 use App\Filament\Traits\HasActiveIcon;
 use App\Models\Info\Enums\ShowMode;
 use App\Models\Info\Social;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteBulkAction;
+use Filament\Actions\EditAction;
 use Filament\Forms;
-use Filament\Forms\Form;
-use Filament\Pages\SubNavigationPosition;
+use Filament\Pages\Enums\SubNavigationPosition;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Fieldset;
+use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Schema;
 use Filament\Tables;
 use Filament\Tables\Table;
 
@@ -20,14 +25,14 @@ class SocialResource extends Resource
     protected static ?string $model = Social::class;
     protected static ?string $cluster = Settings::class;
     protected static ?int $navigationSort = 1900;
-    protected static SubNavigationPosition $subNavigationPosition = SubNavigationPosition::Top;
-    protected static ?string $navigationIcon = 'heroicon-o-share';
+    protected static ?SubNavigationPosition $subNavigationPosition = SubNavigationPosition::Top;
+    protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-share';
 
-    public static function form(Form $form): Form
+    public static function form(Schema $schema): Schema
     {
-        return $form
-            ->schema([
-                Forms\Components\Fieldset::make()
+        return $schema
+            ->components([
+                Fieldset::make()
                     ->schema([
                         Forms\Components\TextInput::make('description')
                             ->label("Description")
@@ -40,7 +45,7 @@ class SocialResource extends Resource
                             ->maxLength(255)
                             ->default(null),
                     ]),
-                Forms\Components\Fieldset::make()
+                Fieldset::make()
                     ->schema([
                             Forms\Components\TextInput::make('link_name')
                                 ->label("Link Name")
@@ -60,12 +65,12 @@ class SocialResource extends Resource
                                 ->maxLength(255)
                                 ->default(null),
                 ]),
-                Forms\Components\Fieldset::make()
+                Fieldset::make()
                      ->schema([
                            Forms\Components\TextInput::make('icon')
                                ->maxLength(255)
                                ->default(null),
-                           Forms\Components\Grid::make()
+                           Grid::make()
                                ->columns(2)
                                ->schema([
                                    Forms\Components\FileUpload::make('image')
@@ -105,12 +110,12 @@ class SocialResource extends Resource
             ->filters([
                 //
             ])
-            ->actions([
-                Tables\Actions\EditAction::make(),
+            ->recordActions([
+                EditAction::make(),
             ])
-            ->bulkActions([
-                Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make()
+            ->toolbarActions([
+                BulkActionGroup::make([
+                    DeleteBulkAction::make()
                         ->after(fn() => Social::clearCache()),
                 ]),
             ]);

@@ -6,8 +6,8 @@ use App\Filament\Resources\DepartmentInfoResource;
 use App\Filament\Resources\TimetableEntryResource;
 use Filament\Actions;
 use Filament\Infolists\Components\TextEntry;
-use Filament\Infolists\Infolist;
 use Filament\Resources\Pages\ListRecords;
+use Filament\Schemas\Schema;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\HtmlString;
 
@@ -15,8 +15,8 @@ class ListDepartmentInfos extends ListRecords
 {
     protected static string $resource = DepartmentInfoResource::class;
 
-    public function infolist(Infolist $infolist): Infolist {
-        return $infolist->schema([
+    public function infolist(Schema $schema): Schema {
+        return $schema->components([
             TextEntry::make("test"),
         ]);
     }

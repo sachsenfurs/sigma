@@ -13,7 +13,7 @@ class SigTimeslotPolicy extends ManageEventPolicy
         return $user->hasPermission(Permission::MANAGE_EVENTS, PermissionLevel::WRITE);
     }
 
-    public function view(User $user, SigTimeslot $sigTimeslot=null): bool {
+    public function view(User $user, ?SigTimeslot $sigTimeslot=null): bool {
         return $user->hasPermission(Permission::MANAGE_EVENTS, PermissionLevel::READ);
     }
 

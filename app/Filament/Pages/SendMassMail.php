@@ -13,26 +13,25 @@ use App\Services\MessageRecipientService;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
-use Filament\Forms\Concerns\InteractsWithForms;
-use Filament\Forms\Contracts\HasForms;
-use Filament\Forms\Get;
 use Filament\Notifications\Notification;
+use Filament\Pages\Enums\SubNavigationPosition;
 use Filament\Pages\Page;
-use Filament\Pages\SubNavigationPosition;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Schema;
 use Illuminate\Contracts\Support\Htmlable;
 
-class SendMassMail extends Page implements HasForms
+class SendMassMail extends Page
 {
-    use InteractsWithForms, HasActiveIcon;
+    use HasActiveIcon;
 
     public ?array $data = [];
 
-    protected static ?string $navigationIcon = 'heroicon-o-envelope';
+    protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-envelope';
 
-    protected static string $view = 'filament.pages.send-mass-mail';
+    protected string $view = 'filament.pages.send-mass-mail';
 
     protected static ?string $cluster = MessageCluster::class;
-    protected static SubNavigationPosition $subNavigationPosition = SubNavigationPosition::Top;
+    protected static ?SubNavigationPosition $subNavigationPosition = SubNavigationPosition::Top;
     protected static ?int $navigationSort = 10;
 
     public static function getNavigationLabel(): string {
@@ -47,8 +46,8 @@ class SendMassMail extends Page implements HasForms
         return auth()->user()?->hasPermission(Permission::MANAGE_CHATS, PermissionLevel::DELETE) ?? false;
     }
 
-    protected function getFormSchema(): array {
-        return [
+    public function form(Schema $schema): Schema {
+        return $schema->statePath('data')->components([
             TextInput::make('subject')
                 ->label(__("Subject"))
                 ->required(),
@@ -79,16 +78,11 @@ class SendMassMail extends Page implements HasForms
                 })
                 ->required()
 //                ->searchable(["id"]), // searchable won't work and will always return null. probably (another) filament bug?
-        ];
-    }
-
-
-    protected function getFormStatePath(): string {
-        return 'data';
+        ]);
     }
 
     public function submit(): void {
-        $formData = $this->form->validate()['data'] ?? [];
+        $formData = $this->form->getState();
 
         if($recipientType = collect(MessageRecipient::cases())->filter(fn($r) => $r->name == $formData["recipients"] ?? "")->first()) {
             $instance = null;
@@ -111,5 +105,4 @@ class SendMassMail extends Page implements HasForms
                 ->send();
         }
     }
-
 }

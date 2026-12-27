@@ -5,8 +5,8 @@ namespace App\Filament\Resources\SigEventResource\Pages;
 use App\Filament\Resources\SigEventResource;
 use Filament\Actions\EditAction;
 use Filament\Infolists\Components\TextEntry;
-use Filament\Infolists\Infolist;
 use Filament\Resources\Pages\ViewRecord;
+use Filament\Schemas\Schema;
 use Illuminate\Contracts\Support\Htmlable;
 
 class ViewSigEvent extends ViewRecord
@@ -23,8 +23,8 @@ class ViewSigEvent extends ViewRecord
         return $this->record->name_localized;
     }
 
-    public function infolist(Infolist $infolist): Infolist {
-        return $infolist->schema(self::getInfolistSchema());
+    public function infolist(Schema $schema): Schema {
+        return $schema->components(self::getInfolistSchema());
     }
 
     public static function getInfolistSchema() {

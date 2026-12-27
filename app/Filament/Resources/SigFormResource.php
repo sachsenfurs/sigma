@@ -8,17 +8,24 @@ use App\Filament\Resources\SigFormResource\RelationManagers\SigFilledFormsRelati
 use App\Filament\Traits\HasActiveIcon;
 use App\Models\SigFilledForm;
 use App\Models\SigForm;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteBulkAction;
+use Filament\Actions\EditAction;
+use Filament\Actions\ViewAction;
 use Filament\Forms;
-use Filament\Forms\Form;
-use Filament\Forms\Get;
-use Filament\Forms\Set;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Component;
+use Filament\Schemas\Components\Fieldset;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
+use Filament\Schemas\Schema;
 use Filament\Tables;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\HtmlString;
 use Illuminate\Support\Str;
 
 class SigFormResource extends Resource
@@ -26,9 +33,9 @@ class SigFormResource extends Resource
     use HasActiveIcon;
     protected static ?string $model = SigForm::class;
 
-    protected static ?string $navigationIcon = 'heroicon-o-pencil-square';
+    protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-pencil-square';
 
-    protected static ?string $navigationGroup = 'SIG';
+    protected static string | \UnitEnum | null $navigationGroup = 'SIG';
 
     protected static ?int $navigationSort = 20;
 
@@ -47,9 +54,9 @@ class SigFormResource extends Resource
         return Cache::remember("sigform-unapproved-badge", 10, fn() => SigFilledForm::where('approval', Approval::PENDING)->count()) ?: null;
     }
 
-    public static function form(Form $form): Form {
-        return $form
-            ->schema([
+    public static function form(Schema $schema): Schema {
+        return $schema
+            ->components([
                 self::getNameFieldSet(),
                 self::getSlugFieldSet(),
                 self::getRolesFieldSet(),
@@ -62,13 +69,13 @@ class SigFormResource extends Resource
     public static function table(Table $table): Table {
         return $table
             ->columns(self::getTableColumns())
-            ->actions([
-                Tables\Actions\ViewAction::make(),
-                Tables\Actions\EditAction::make(),
+            ->recordActions([
+                ViewAction::make(),
+                EditAction::make(),
             ])
-            ->bulkActions([
-                Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make(),
+            ->toolbarActions([
+                BulkActionGroup::make([
+                    DeleteBulkAction::make(),
                 ]),
             ]);
     }
@@ -117,9 +124,9 @@ class SigFormResource extends Resource
         ];
     }
 
-    private static function getNameFieldSet(): Forms\Components\Component {
+    private static function getNameFieldSet(): Component {
         return
-            Forms\Components\Fieldset::make('name')
+            Fieldset::make('name')
                 ->label('Name')
                 ->schema([
                     Forms\Components\TextInput::make('name')
@@ -147,9 +154,9 @@ class SigFormResource extends Resource
                 ->columnSpan(1);
     }
 
-    private static function getSlugFieldSet(): Forms\Components\Component {
+    private static function getSlugFieldSet(): Component {
         return
-            Forms\Components\Fieldset::make('slug')
+            Fieldset::make('slug')
                 ->label('Slug')
                 ->schema([
                     Forms\Components\TextInput::make('slug')
@@ -169,9 +176,9 @@ class SigFormResource extends Resource
                 ->columnSpan(1);
     }
 
-    private static function getRolesFieldSet(): Forms\Components\Component {
+    private static function getRolesFieldSet(): Component {
         return
-            Forms\Components\Fieldset::make('roles')
+            Fieldset::make('roles')
                 ->label('User Roles')
                 ->translateLabel()
                 ->schema([
@@ -187,9 +194,9 @@ class SigFormResource extends Resource
                 ->columnSpan(1);
     }
 
-    private static function getFormClosedFieldSet(): Forms\Components\Component {
+    private static function getFormClosedFieldSet(): Component {
         return
-            Forms\Components\Fieldset::make('form_closed')
+            Fieldset::make('form_closed')
                 ->label('Close form')
                 ->translateLabel()
                 ->schema([
@@ -202,9 +209,9 @@ class SigFormResource extends Resource
                 ->columnSpanFull();
     }
 
-    private static function getSigEventsFieldSet(): Forms\Components\Component {
+    private static function getSigEventsFieldSet(): Component {
         return
-            Forms\Components\Fieldset::make('assigned_sig')
+            Fieldset::make('assigned_sig')
                 ->label('Assigned SIG')
                 ->translateLabel()
                 ->schema([
@@ -220,8 +227,8 @@ class SigFormResource extends Resource
                 ->columnSpanFull();
     }
 
-    private static function getFormDefinitionFieldSet(): Forms\Components\Component {
-        return Forms\Components\Fieldset::make('form_definition')
+    private static function getFormDefinitionFieldSet(): Component {
+        return Fieldset::make('form_definition')
             ->label('Form definition')
             ->translateLabel()
             ->columnSpanFull()
@@ -234,6 +241,7 @@ class SigFormResource extends Resource
                     ->blockNumbers(false)
                     ->blocks([
                         self::getBlockTextInput(),
+                        self::getBlockNumberInput(),
                         self::getBlockTextarea(),
                         self::getBlockFileUpload(),
                         self::getBlockCheckbox(),
@@ -242,6 +250,46 @@ class SigFormResource extends Resource
             ]);
     }
 
+    public static function withDefaultSchema(array $components = []): array {
+        return [
+            Forms\Components\TextInput::make('label')
+                ->label('Label')
+                ->translateLabel()
+                ->required()
+                ->maxLength(255)
+                ->live(onBlur: true)
+                ->afterStateUpdated(function (Get $get, Set $set, ?string $old, ?string $state) {
+                    if (($get('name') ?? '') !== Str::slug($old, '_')) {
+                        return;
+                    }
+                    $set('name', Str::slug($state, '_'));
+                }),
+            Forms\Components\TextInput::make('label_en')
+                ->label('Label (English)')
+                ->translateLabel()
+                ->required()
+                ->maxLength(255),
+            Forms\Components\TextInput::make('name')
+                ->label('Name')
+                ->translateLabel()
+                ->alphaDash()
+                ->required()
+                ->maxLength(255),
+            Forms\Components\TextInput::make('help_text')
+                ->label('Help text')
+                ->translateLabel()
+                ->maxLength(255),
+            Forms\Components\TextInput::make('help_text_en')
+                ->label('Help text (English)')
+                ->translateLabel()
+                ->maxLength(255),
+            Forms\Components\Checkbox::make('required')
+                ->label('Required')
+                ->translateLabel(),
+
+            ...$components,
+        ];
+    }
     private static function getBlockTextInput(): Forms\Components\Builder\Block {
         return Forms\Components\Builder\Block::make('text')
             ->icon('heroicon-o-chat-bubble-oval-left-ellipsis')
@@ -251,42 +299,41 @@ class SigFormResource extends Resource
                 }
                 return $state['label'] ?? __('Text input');
             })
-            ->schema([
-                Forms\Components\TextInput::make('label')
-                    ->label('Label')
+            ->schema(self::withDefaultSchema([
+                Forms\Components\TextInput::make('min')
+                    ->label('Min Length')
                     ->translateLabel()
-                    ->required()
-                    ->maxLength(255)
-                    ->live(onBlur: true)
-                    ->afterStateUpdated(function (Get $get, Set $set, ?string $old, ?string $state) {
-                        if (($get('name') ?? '') !== Str::slug($old, '_')) {
-                            return;
-                        }
-                        $set('name', Str::slug($state, '_'));
-                    }),
-                Forms\Components\TextInput::make('label_en')
-                    ->label('Label (English)')
+                    ->numeric()
+                    ->nullable(),
+                Forms\Components\TextInput::make('max')
+                    ->label('Max Length')
                     ->translateLabel()
-                    ->required()
-                    ->maxLength(255),
-                Forms\Components\TextInput::make('name')
-                    ->label('Name')
+                    ->numeric()
+                    ->nullable(),
+            ]));
+    }
+
+    private static function getBlockNumberInput(): Forms\Components\Builder\Block {
+        return Forms\Components\Builder\Block::make('number')
+            ->icon('heroicon-o-hashtag')
+            ->label(function (?array $state): string {
+                if ($state === null) {
+                    return __('Number input');
+                }
+                return $state['label'] ?? __('Number input');
+            })
+            ->schema(self::withDefaultSchema([
+                Forms\Components\TextInput::make('min')
+                    ->label('Min Value')
                     ->translateLabel()
-                    ->alphaDash()
-                    ->required()
-                    ->maxLength(255),
-                Forms\Components\TextInput::make('help_text')
-                    ->label('Help text')
+                    ->numeric()
+                    ->nullable(),
+                Forms\Components\TextInput::make('max')
+                    ->label('Max Value')
                     ->translateLabel()
-                    ->maxLength(255),
-                Forms\Components\TextInput::make('help_text_en')
-                    ->label('Help text (English)')
-                    ->translateLabel()
-                    ->maxLength(255),
-                Forms\Components\Checkbox::make('required')
-                    ->label('Required')
-                    ->translateLabel(),
-            ]);
+                    ->numeric()
+                    ->nullable(),
+            ]));
     }
 
     private static function getBlockTextarea(): Forms\Components\Builder\Block {
@@ -298,42 +345,18 @@ class SigFormResource extends Resource
                 }
                 return $state['label'] ?? __('Textarea');
             })
-            ->schema([
-                Forms\Components\TextInput::make('label')
-                    ->label('Label')
+            ->schema(self::withDefaultSchema([
+                Forms\Components\TextInput::make('min')
+                    ->label('Min Length')
                     ->translateLabel()
-                    ->required()
-                    ->maxLength(255)
-                    ->live(onBlur: true)
-                    ->afterStateUpdated(function (Get $get, Set $set, ?string $old, ?string $state) {
-                        if (($get('name') ?? '') !== Str::slug($old, '_')) {
-                            return;
-                        }
-                        $set('name', Str::slug($state, '_'));
-                    }),
-                Forms\Components\TextInput::make('label_en')
-                    ->label('Label (English)')
+                    ->numeric()
+                    ->nullable(),
+                Forms\Components\TextInput::make('max')
+                    ->label('Max Length')
                     ->translateLabel()
-                    ->required()
-                    ->maxLength(255),
-                Forms\Components\TextInput::make('name')
-                    ->label('Name')
-                    ->translateLabel()
-                    ->alphaDash()
-                    ->required()
-                    ->maxLength(255),
-                Forms\Components\TextInput::make('help_text')
-                    ->label('Help text')
-                    ->translateLabel()
-                    ->maxLength(255),
-                Forms\Components\TextInput::make('help_text_en')
-                    ->label('Help text (English)')
-                    ->translateLabel()
-                    ->maxLength(255),
-                Forms\Components\Checkbox::make('required')
-                    ->label('Required')
-                    ->translateLabel(),
-            ]);
+                    ->numeric()
+                    ->nullable(),
+            ]));
     }
 
     private static function getBlockFileUpload(): Forms\Components\Builder\Block {
@@ -345,42 +368,7 @@ class SigFormResource extends Resource
                 }
                 return $state['label'] ?? __('File upload');
             })
-            ->schema([
-                Forms\Components\TextInput::make('label')
-                    ->label('Label')
-                    ->translateLabel()
-                    ->required()
-                    ->maxLength(255)
-                    ->live(onBlur: true)
-                    ->afterStateUpdated(function (Get $get, Set $set, ?string $old, ?string $state) {
-                        if (($get('name') ?? '') !== Str::slug($old, '_')) {
-                            return;
-                        }
-                        $set('name', Str::slug($state, '_'));
-                    }),
-                Forms\Components\TextInput::make('label_en')
-                    ->label('Label (English)')
-                    ->translateLabel()
-                    ->required()
-                    ->maxLength(255),
-                Forms\Components\TextInput::make('name')
-                    ->label('Name')
-                    ->translateLabel()
-                    ->alphaDash()
-                    ->required()
-                    ->maxLength(255),
-                Forms\Components\TextInput::make('help_text')
-                    ->label('Help text')
-                    ->translateLabel()
-                    ->maxLength(255),
-                Forms\Components\TextInput::make('help_text_en')
-                    ->label('Help text (English)')
-                    ->translateLabel()
-                    ->maxLength(255),
-                Forms\Components\Checkbox::make('required')
-                    ->label('Required')
-                    ->translateLabel(),
-            ]);
+            ->schema(self::withDefaultSchema());
     }
 
     private static function getBlockCheckbox(): Forms\Components\Builder\Block {
@@ -392,42 +380,20 @@ class SigFormResource extends Resource
                 }
                 return $state['label'] ?? __('Checkbox');
             })
-            ->schema([
-                Forms\Components\TextInput::make('label')
-                    ->label('Label')
-                    ->translateLabel()
-                    ->required()
-                    ->maxLength(255)
-                    ->live(onBlur: true)
-                    ->afterStateUpdated(function (Get $get, Set $set, ?string $old, ?string $state) {
-                        if (($get('name') ?? '') !== Str::slug($old, '_')) {
-                            return;
-                        }
-                        $set('name', Str::slug($state, '_'));
-                    }),
-                Forms\Components\TextInput::make('label_en')
-                    ->label('Label (English)')
-                    ->translateLabel()
-                    ->required()
-                    ->maxLength(255),
-                Forms\Components\TextInput::make('name')
-                    ->label('Name')
-                    ->translateLabel()
-                    ->alphaDash()
-                    ->required()
-                    ->maxLength(255),
-                Forms\Components\TextInput::make('help_text')
-                    ->label('Help text')
-                    ->translateLabel()
-                    ->maxLength(255),
-                Forms\Components\TextInput::make('help_text_en')
-                    ->label('Help text (English)')
-                    ->translateLabel()
-                    ->maxLength(255),
-                Forms\Components\Checkbox::make('required')
-                    ->label('Required')
-                    ->translateLabel(),
-            ]);
+            ->schema(
+                collect(self::withDefaultSchema())->map(function(Component $component) {
+                    if($component instanceof Forms\Components\Checkbox AND $component->getName() == "required") {
+                        $component->helperText(
+                            new HtmlString(
+                                '<span class="text-red-700">'.
+                                __("Making this field required means you have to check this option in order to submit the form! It's usually only for accpeting the rules or something like this as this will always be true in the results!")
+                                .'</span>'
+                            )
+                        );
+                    }
+                    return $component;
+                })->toArray()
+            );
     }
 
     private static function getBlockSelect(): Forms\Components\Builder\Block {
@@ -439,83 +405,51 @@ class SigFormResource extends Resource
                 }
                 return $state['label'] ?? __('Select');
             })
-            ->schema([
-                Forms\Components\TextInput::make('label')
-                    ->label('Label')
-                    ->translateLabel()
-                    ->required()
-                    ->maxLength(255)
-                    ->live(onBlur: true)
-                    ->afterStateUpdated(function (Get $get, Set $set, ?string $old, ?string $state) {
-                        if (($get('name') ?? '') !== Str::slug($old, '_')) {
-                            return;
-                        }
-                        $set('name', Str::slug($state, '_'));
-                    }),
-                Forms\Components\TextInput::make('label_en')
-                    ->label('Label (English)')
-                    ->translateLabel()
-                    ->required()
-                    ->maxLength(255),
-                Forms\Components\TextInput::make('name')
-                    ->label('Name')
-                    ->translateLabel()
-                    ->alphaDash()
-                    ->required()
-                    ->maxLength(255),
-                Forms\Components\Checkbox::make('required')
-                    ->label('Required')
-                    ->translateLabel(),
-                Forms\Components\TextInput::make('help_text')
-                    ->label('Help text')
-                    ->translateLabel()
-                    ->maxLength(255),
-                Forms\Components\TextInput::make('help_text_en')
-                    ->label('Help text (English)')
-                    ->translateLabel()
-                    ->maxLength(255),
-                Forms\Components\Builder::make('options')
-                    ->label('Options')
-                    ->translateLabel()
-                    ->collapsible()
-                    ->columnSpanFull()
-                    ->blockNumbers(false)
-                    ->blocks([
-                        Forms\Components\Builder\Block::make('option')
-                            ->icon('heroicon-o-queue-list')
-                            ->label(function (?array $state): string {
-                                if ($state === null) {
-                                    return __('Option');
-                                }
-                                return $state['label'] ?? __('Option');
-                            })
-                            ->schema([
-                                Forms\Components\TextInput::make('label')
-                                    ->label('Label')
-                                    ->translateLabel()
-                                    ->required()
-                                    ->maxLength(255)
-                                    ->live(onBlur: true)
-                                    ->afterStateUpdated(function (Get $get, Set $set, ?string $old, ?string $state) {
-                                        if (($get('value') ?? '') !== Str::slug($old, '_')) {
-                                            return;
-                                        }
-                                        $set('value', Str::slug($state, '_'));
-                                    }),
-                                Forms\Components\TextInput::make('label_en')
-                                    ->label('Label (English)')
-                                    ->translateLabel()
-                                    ->required()
-                                    ->maxLength(255),
-                                Forms\Components\TextInput::make('value')
-                                    ->label('Value')
-                                    ->translateLabel()
-                                    ->alphaDash()
-                                    ->required()
-                                    ->maxLength(255),
-                            ]),
-                    ]),
-            ]);
+            ->schema(
+                self::withDefaultSchema([
+                    Forms\Components\Builder::make('options')
+                        ->label('Options')
+                        ->translateLabel()
+                        ->collapsible()
+                        ->columnSpanFull()
+                        ->blockNumbers(false)
+                        ->blocks([
+                            Forms\Components\Builder\Block::make('option')
+                                ->icon('heroicon-o-queue-list')
+                                ->label(function (?array $state): string {
+                                    if ($state === null) {
+                                        return __('Option');
+                                    }
+                                    return $state['label'] ?? __('Option');
+                                })
+                                ->schema([
+                                    Forms\Components\TextInput::make('label')
+                                        ->label('Label')
+                                        ->translateLabel()
+                                        ->required()
+                                        ->maxLength(255)
+                                        ->live(onBlur: true)
+                                        ->afterStateUpdated(function (Get $get, Set $set, ?string $old, ?string $state) {
+                                            if (($get('value') ?? '') !== Str::slug($old, '_')) {
+                                                return;
+                                            }
+                                            $set('value', Str::slug($state, '_'));
+                                        }),
+                                    Forms\Components\TextInput::make('label_en')
+                                        ->label('Label (English)')
+                                        ->translateLabel()
+                                        ->required()
+                                        ->maxLength(255),
+                                    Forms\Components\TextInput::make('value')
+                                        ->label('Value')
+                                        ->translateLabel()
+                                        ->alphaDash()
+                                        ->required()
+                                        ->maxLength(255),
+                                ]),
+                        ]),
+                ])
+            );
     }
 
     public static function getRelations(): array {

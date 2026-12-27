@@ -59,7 +59,7 @@ class SigLocation extends Model
      * @return void
      */
     public function scopeUsed(Builder $query) {
-        $query->withCount("timetableEntries")->having("timetable_entries_count",">", 0);
+        $query->has('timetableEntries');
     }
 
     public function description(): Attribute {

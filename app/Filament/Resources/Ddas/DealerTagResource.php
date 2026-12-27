@@ -7,9 +7,12 @@ use App\Filament\Resources\Ddas\DealerTagResource\RelationManagers\DealerTagRela
 use App\Filament\Resources\DealerResource\RelationManagers\DealerTagResourceRelationManager;
 use App\Models\Ddas\DealerTag;
 use App\Settings\DealerSettings;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteBulkAction;
+use Filament\Actions\EditAction;
 use Filament\Forms;
-use Filament\Forms\Form;
 use Filament\Resources\Resource;
+use Filament\Schemas\Schema;
 use Filament\Tables;
 use Filament\Tables\Table;
 
@@ -17,9 +20,9 @@ class DealerTagResource extends Resource
 {
     protected static ?string $model = DealerTag::class;
 
-    protected static ?string $navigationIcon = 'heroicon-o-tag';
+    protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-tag';
 
-    protected static ?string $navigationGroup = 'Dealer\'s Den';
+    protected static string | \UnitEnum | null $navigationGroup = 'Dealer\'s Den';
 
     protected static ?int $navigationSort = 320;
 
@@ -50,9 +53,9 @@ class DealerTagResource extends Resource
                   ->maxLength(255),
         ];
     }
-    public static function form(Form $form): Form {
-        return $form
-            ->schema(
+    public static function form(Schema $schema): Schema {
+        return $schema
+            ->components(
                 self::getSchema()
             );
     }
@@ -70,12 +73,12 @@ class DealerTagResource extends Resource
             ->filters([
                 //
             ])
-            ->actions([
-                Tables\Actions\EditAction::make(),
+            ->recordActions([
+                EditAction::make(),
             ])
-            ->bulkActions([
-                Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make(),
+            ->toolbarActions([
+                BulkActionGroup::make([
+                    DeleteBulkAction::make(),
                 ]),
             ]);
     }

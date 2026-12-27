@@ -1,6 +1,10 @@
-@import '/vendor/filament/filament/resources/css/theme.css';
+@import '../../../../vendor/filament/filament/resources/css/theme.css';
+@import '../../../../vendor/guava/calendar/resources/css/theme.css';
 
-@config 'tailwind.config.js';
+@source '../../../../app/Filament/**/*.php';
+@source '../../../views/filament/**/*.blade.php';
+@source '../../../views/vendor/filament-fullcalendar/**/*.blade.php';
+@source '../../../../vendor/guava/calendar/resources/**/*';
 
 /* Table styling for filament panel */
 .fi-ta-table .fi-ta-cell > div {

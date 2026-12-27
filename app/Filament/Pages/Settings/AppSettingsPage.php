@@ -7,11 +7,13 @@ use App\Filament\Traits\HasActiveIcon;
 use App\Services\Translator;
 use App\Settings\AppSettings;
 use Carbon\Carbon;
+use Filament\Actions\Action;
 use Filament\Forms;
-use Filament\Forms\Components\Actions\Action;
-use Filament\Forms\Form;
+use Filament\Pages\Enums\SubNavigationPosition;
 use Filament\Pages\SettingsPage;
-use Filament\Pages\SubNavigationPosition;
+use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Schema;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
@@ -26,9 +28,9 @@ class AppSettingsPage extends SettingsPage
     use HasActiveIcon;
     protected static string $settings = AppSettings::class;
     protected static ?string $cluster = Settings::class;
-    protected static ?string $navigationIcon = "heroicon-o-cog-6-tooth";
+    protected static string | \BackedEnum | null $navigationIcon = "heroicon-o-cog-6-tooth";
     protected static ?string $slug = "system";
-    protected static SubNavigationPosition $subNavigationPosition = SubNavigationPosition::Top;
+    protected static ?SubNavigationPosition $subNavigationPosition = SubNavigationPosition::Top;
     public static function getNavigationLabel(): string {
         return __("System Settings");
     }
@@ -41,10 +43,10 @@ class AppSettingsPage extends SettingsPage
         return Gate::allows("appSettings", self::$settings);
     }
 
-    public function form(Form $form): Form {
-        return $form
-            ->schema([
-                Forms\Components\Section::make(__("Event Details"))
+    public function form(Schema $schema): Schema {
+        return $schema
+            ->components([
+                Section::make(__("Event Details"))
                     ->collapsed()
                     ->columns(3)
                     ->schema(array(
@@ -76,7 +78,7 @@ class AppSettingsPage extends SettingsPage
                             ->dehydrateStateUsing(fn($state) => str_replace(["http://", "https://"], "", $state))
                             ->helperText(__("Used for conbook export / QR Codes, enter with trailing slash or path!"))
                             ->nullable(),
-                        Forms\Components\Grid::make("")
+                        Grid::make()
                             ->columns(2)
                             ->schema(array(
                                 Forms\Components\Toggle::make("accept_sigs_after_deadline")
@@ -108,7 +110,7 @@ class AppSettingsPage extends SettingsPage
                             ->imageEditor()
                             ->formatStateUsing(fn() => Storage::disk("public")->exists("logo.png") ? ["logo.png"] : null),
                     )),
-                Forms\Components\Section::make("API Endpoints")
+                Section::make("API Endpoints")
                     ->translateLabel()
                     ->collapsed()
                     ->columns(2)
@@ -168,7 +170,7 @@ class AppSettingsPage extends SettingsPage
                                       ->openUrlInNewTab();
                             }),
                     ]),
-                Forms\Components\Section::make(__("LASSIE Settings"))
+                Section::make(__("LASSIE Settings"))
                     ->collapsed()
                     ->columns(3)
                     ->schema([
@@ -197,7 +199,7 @@ class AppSettingsPage extends SettingsPage
                                     ->openUrlInNewTab()
                             ),
                     ]),
-                Forms\Components\Section::make(__("Telegram Settings"))
+                Section::make(__("Telegram Settings"))
                     ->collapsed()
                     ->columns(2)
                     ->schema([
@@ -212,7 +214,18 @@ class AppSettingsPage extends SettingsPage
                             ->nullable()
                             ->string(),
                     ]),
-                Forms\Components\Section::make(__("DeepL Settings"))
+                Section::make(__("BARQ Settings"))
+                    ->collapsed()
+                    ->columns(1)
+                    ->schema([
+                        Forms\Components\TextInput::make("barq_jwt")
+                            ->label("Barq API JWT")
+                            ->password()
+                            ->revealable()
+                            ->nullable()
+                            ->string(),
+                    ]),
+                Section::make(__("DeepL Settings"))
                     ->collapsed()
                     ->columns(2)
                     ->schema([

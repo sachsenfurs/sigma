@@ -5,9 +5,8 @@ namespace App\Filament\Resources\SigTimeslotResource\Pages;
 use App\Filament\Resources\SigEventResource;
 use App\Filament\Resources\SigTimeslotResource;
 use Filament\Actions;
-use Filament\Forms\Components\Actions\Action;
-use Filament\Forms\Form;
 use Filament\Resources\Pages\ViewRecord;
+use Filament\Schemas\Schema;
 use Filament\Support\Colors\Color;
 use Illuminate\Contracts\Support\Htmlable;
 
@@ -38,8 +37,8 @@ class ViewSigTimeslot extends ViewRecord
         return __("Time Slot") . " - " . $this->getHeading();
     }
 
-    public function form(Form $form): Form {
-        return $form->schema([
+    public function form(Schema $schema): Schema {
+        return $schema->components([
             //
         ]);
     }

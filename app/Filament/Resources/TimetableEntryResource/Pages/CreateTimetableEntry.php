@@ -8,18 +8,19 @@ use App\Models\SigEvent;
 use App\Models\TimetableEntry;
 use App\Settings\AppSettings;
 use Carbon\Carbon;
-use Filament\Forms\Components\Actions\Action;
+use Filament\Actions\Action;
+use Filament\Actions\CreateAction;
 use Filament\Forms\Components\DateTimePicker;
-use Filament\Forms\Components\Fieldset;
 use Filament\Forms\Components\Repeater;
-use Filament\Forms\Form;
-use Filament\Forms\Get;
-use Filament\Forms\Set;
 use Filament\Resources\Pages\CreateRecord;
+use Filament\Schemas\Components\Fieldset;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
+use Filament\Schemas\Schema;
 use Filament\Support\Enums\Alignment;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
-use Saade\FilamentFullCalendar\Actions\CreateAction;
+use Illuminate\Support\HtmlString;
 
 class CreateTimetableEntry extends CreateRecord
 {
@@ -31,11 +32,11 @@ class CreateTimetableEntry extends CreateRecord
     {
         return __('Add Timetable Entry');
     }
-    public function form(Form $form): Form {
-        return $form->schema(self::getSchema());
+    public function form(Schema $schema): Schema {
+        return $schema->components(self::getEntryFields());
     }
 
-    public static function getCreateAction(CreateAction|\Filament\Tables\Actions\CreateAction $action, array $defaults=[]): CreateAction|\Filament\Tables\Actions\CreateAction {
+    public static function getCreateAction(CreateAction $action, array $defaults=[]): CreateAction {
         return $action
             ->model(TimetableEntry::class)
 //            ->authorize("create", TimetableEntry::class) // won't work (filament bug?)
@@ -46,16 +47,16 @@ class CreateTimetableEntry extends CreateRecord
                    'sig_location_id' => $arguments['resource']['id'] ?? $defaults['sig_location_id'] ?? null,
                    'entries' => [
                        [
-                           'start' => $model?->start ?? $arguments['start'] ?? app(AppSettings::class)->event_start->clone()->setHour(12)->setSecond(0),
-                           'end' => $model?->end ?? $arguments['end'] ?? app(AppSettings::class)->event_start->clone()->setHour(12)->setSecond(0)->addMinutes($record?->duration ?? 120),
+                           'start' => $arguments['start'] ?? self::defaultStartDate(),
+                           'end' => $arguments['end'] ?? self::defaultStartDate()->addMinutes($record?->duration ?? 120),
                        ]
                    ],
                 ];
             })
             ->modalFooterActionsAlignment(Alignment::End)
             ->createAnother(false)
-            ->mutateFormDataUsing(fn($data) => self::mutateData($data))
-            ->form(CreateTimetableEntry::getSchema())
+            ->mutateDataUsing(fn($data) => self::mutateData($data))
+            ->schema(CreateTimetableEntry::getEntryFields())
             ->after(fn($livewire) => ($livewire->dispatch("refresh")))
             ->modelLabel(__("Timetable Entry"));
 
@@ -93,7 +94,14 @@ class CreateTimetableEntry extends CreateRecord
         return self::mutateData($data);
     }
 
-    public static function getSchema(): array {
+    private static function defaultStartDate(): Carbon {
+        $date = app(AppSettings::class)->event_start->copy();
+        if($date->isPast())
+            $date = now()->addHour()->setMinutes(30)->setSecond(0);
+        return $date;
+    }
+
+    public static function getEntryFields(): array {
         return [
             TimetableEntryResource::getSigEventField(),
             TimetableEntryResource::getSigLocationField(),
@@ -102,6 +110,7 @@ class CreateTimetableEntry extends CreateRecord
                 ->translateLabel()
                 ->columns(2)
                 ->reorderable(false)
+                ->required()
                 ->schema([
                     DateTimePicker::make('start')
                         ->label('Beginning')
@@ -116,6 +125,15 @@ class CreateTimetableEntry extends CreateRecord
                                 $set('end', Carbon::parse($state)->addMinutes($record?->duration ?? 60)->toDateTimeLocalString());
                             }
                         })
+                        ->helperText(
+                            fn(Get $get) => Carbon::parse($get('start'))->isPast()
+                                ? new HtmlString(
+                                    '<span class="text-red-600">' .
+                                    __("This date is in the past! Is that correct?")
+                                    . '</span>'
+                                )
+                                : ""
+                        )
                         ->required(),
                     DateTimePicker::make('end')
                         ->label('End')
@@ -131,13 +149,14 @@ class CreateTimetableEntry extends CreateRecord
                     $action->label("Add Entry")
                         ->translateLabel()
                         ->after(function(Set $set, Get $get, $state) {
+                            $fallbackDate = self::defaultStartDate();
                             array_pop($state);
                             $current = end($state);
-                            $set('start', $current['start'] ?? app(AppSettings::class)->event_start);
-                            $set('end', $current['end'] ?? app(AppSettings::class)->event_start->clone()->addHour(1));
+                            $set('start', $current['start'] ?? $fallbackDate);
+                            $set('end', $current['end'] ?? $fallbackDate->clone()->addHour(1));
                             $state[] = [
-                                'start' => Carbon::parse($current['start'] ?? app(AppSettings::class)->event_start)->addDay()->toDateTimeString('minute'),
-                                'end' => Carbon::parse($current['end'] ?? app(AppSettings::class)->event_start)->addDay()->toDateTimeString('minute'),
+                                'start' => Carbon::parse($current['start'] ?? $fallbackDate)->addDay()->toDateTimeString('minute'),
+                                'end' => Carbon::parse($current['end'] ?? $fallbackDate)->addDay()->toDateTimeString('minute'),
                             ];
                             $set('entries', $state);
                         });

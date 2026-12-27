@@ -4,8 +4,8 @@ namespace App\Filament\Resources\SigTagResource\Pages;
 
 use App\Filament\Resources\SigTagResource;
 use Filament\Infolists\Components\TextEntry;
-use Filament\Infolists\Infolist;
 use Filament\Resources\Pages\ViewRecord;
+use Filament\Schemas\Schema;
 use Illuminate\Contracts\Support\Htmlable;
 
 class ViewSigTag extends ViewRecord
@@ -16,8 +16,8 @@ class ViewSigTag extends ViewRecord
         return $this->record->description_localized;
     }
 
-    public function infolist(Infolist $infolist): Infolist {
-        return $infolist->schema([
+    public function infolist(Schema $schema): Schema {
+        return $schema->components([
             TextEntry::make("name"),
         ]);
     }

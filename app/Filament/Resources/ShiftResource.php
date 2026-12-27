@@ -8,10 +8,15 @@ use App\Filament\Resources\ShiftResource\Widgets\ShiftPlannerWidget;
 use App\Filament\Resources\ShiftResource\Widgets\ShiftSummaryWidget;
 use App\Filament\Traits\HasActiveIcon;
 use App\Models\Shift;
+use Filament\Actions\BulkAction;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\DeleteBulkAction;
+use Filament\Actions\EditAction;
 use Filament\Forms;
-use Filament\Forms\Form;
-use Filament\Pages\SubNavigationPosition;
+use Filament\Pages\Enums\SubNavigationPosition;
 use Filament\Resources\Resource;
+use Filament\Schemas\Schema;
 use Filament\Tables;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
@@ -21,9 +26,9 @@ class ShiftResource extends Resource
     use HasActiveIcon;
 
     protected static ?string $model = Shift::class;
-    protected static ?string $navigationIcon = 'heroicon-o-calendar';
+    protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-calendar';
     protected static ?string $cluster = ShiftPlanning::class;
-    protected static SubNavigationPosition $subNavigationPosition = SubNavigationPosition::Top;
+    protected static ?SubNavigationPosition $subNavigationPosition = SubNavigationPosition::Top;
 
     protected array $listeners = [
         'refreshShifts' => '$refresh',
@@ -36,8 +41,8 @@ class ShiftResource extends Resource
         return __("Shifts");
     }
 
-    public static function form(Form $form): Form {
-        return $form->schema((new ShiftPlannerWidget())->getSchema(Shift::class));
+    public static function form(Schema $schema): Schema {
+        return ShiftPlannerWidget::configureShiftForm($schema);
     }
 
     public static function table(Table $table): Table {
@@ -117,22 +122,22 @@ class ShiftResource extends Resource
                 //
             ])
             ->defaultSort("start", "asc")
-            ->actions([
-                Tables\Actions\EditAction::make(),
-                Tables\Actions\DeleteAction::make(),
+            ->recordActions([
+                EditAction::make(),
+                DeleteAction::make(),
             ])
-            ->bulkActions([
-                Tables\Actions\BulkAction::make("locked")
+            ->toolbarActions([
+                BulkAction::make("locked")
                     ->authorize("deleteAny")
                     ->label(__("Locked")."...")
                     ->deselectRecordsAfterCompletion()
-                    ->form([
+                    ->schema([
                         Forms\Components\Toggle::make("locked")
                             ->label(__("Locked")),
                     ])
                     ->action(fn($data, $records) => $records->toQuery()->update($data)),
-                Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make(),
+                BulkActionGroup::make([
+                    DeleteBulkAction::make(),
                 ]),
             ]);
     }

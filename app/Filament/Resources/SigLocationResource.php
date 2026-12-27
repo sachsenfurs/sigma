@@ -3,11 +3,17 @@
 namespace App\Filament\Resources;
 
 use App\Filament\Resources\SigLocationResource\Pages;
+use App\Filament\Resources\TimetableEntryResource\RelationManagers\TimetableEntriesRelationManager;
 use App\Filament\Traits\HasActiveIcon;
 use App\Models\SigLocation;
+use Filament\Actions\EditAction;
 use Filament\Forms;
-use Filament\Forms\Form;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Component;
+use Filament\Schemas\Components\Fieldset;
+use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Schema;
 use Filament\Tables;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
@@ -17,9 +23,9 @@ class SigLocationResource extends Resource
     use HasActiveIcon;
     protected static ?string $model = SigLocation::class;
 
-    protected static ?string $navigationIcon = 'heroicon-o-building-office';
+    protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-building-office';
 
-    protected static ?string $navigationGroup = 'SIG';
+    protected static string | \UnitEnum | null $navigationGroup = 'SIG';
     protected static ?int $navigationSort = 60;
 
     public static function getLabel(): ?string {
@@ -30,10 +36,10 @@ class SigLocationResource extends Resource
         return __('Locations');
     }
 
-    public static function form(Form $form): Form {
-        return $form
-            ->schema([
-                Forms\Components\Section::make(__("Location Details"))
+    public static function form(Schema $schema): Schema {
+        return $schema
+            ->components([
+                Section::make(__("Location Details"))
                     ->collapsible()
                     ->collapsed(fn($operation) => $operation == "view")
                     ->schema([
@@ -42,7 +48,7 @@ class SigLocationResource extends Resource
                     self::getDescriptionField(),
                     self::getDescriptionEnField(),
 
-                    Forms\Components\Fieldset::make()
+                    Fieldset::make()
                         ->label("Physical Information")
                         ->translateLabel()
                         ->columns(4)
@@ -52,7 +58,7 @@ class SigLocationResource extends Resource
                             self::getRoomSizeField(),
                             self::getSeatsField(),
                         ]),
-                    Forms\Components\Fieldset::make()
+                    Fieldset::make()
                         ->columns(4)
                         ->label("Signage Info")
                         ->translateLabel()
@@ -60,7 +66,7 @@ class SigLocationResource extends Resource
                             self::getRenderIdField()->columnSpan(2),
                             self::getInfodisplayField(),
                             self::getEssentialField(),
-                            Forms\Components\Grid::make()
+                            Grid::make()
                                  ->schema([
                                      self::getEssentialDescriptionField(),
                                      self::getEssentialDescriptionEnField(),
@@ -77,14 +83,14 @@ class SigLocationResource extends Resource
             ->filters([
                 //
             ])
-            ->actions([
-                Tables\Actions\EditAction::make(),
+            ->recordActions([
+                EditAction::make(),
             ]);
     }
 
     public static function getRelations(): array {
         return [
-            TimetableEntryResource\RelationManagers\TimetableEntriesRelationManager::class,
+            TimetableEntriesRelationManager::class,
         ];
     }
 
@@ -141,7 +147,7 @@ class SigLocationResource extends Resource
         ];
     }
 
-    private static function getNameField(): Forms\Components\Component {
+    private static function getNameField(): Component {
         return Forms\Components\TextInput::make('name')
              ->label('Name')
              ->translateLabel()
@@ -149,7 +155,7 @@ class SigLocationResource extends Resource
              ->maxLength(255);
     }
 
-    private static function getNameEnField(): Forms\Components\Component {
+    private static function getNameEnField(): Component {
         return Forms\Components\TextInput::make('name_en')
              ->label('Name (English) (optional, defaults to Name)')
              ->translateLabel()
@@ -157,7 +163,7 @@ class SigLocationResource extends Resource
              ->maxLength(255);
     }
 
-    private static function getDescriptionField(): Forms\Components\Component {
+    private static function getDescriptionField(): Component {
         return Forms\Components\TextInput::make('description')
              ->label('Functional Description ("Main Stage", ..) used for Signage etc.')
              ->nullable()
@@ -165,7 +171,7 @@ class SigLocationResource extends Resource
              ->maxLength(255);
     }
 
-    private static function getDescriptionEnField(): Forms\Components\Component {
+    private static function getDescriptionEnField(): Component {
         return Forms\Components\TextInput::make('description_en')
              ->label('Functional Description (English)')
              ->nullable()
@@ -173,11 +179,11 @@ class SigLocationResource extends Resource
              ->maxLength(255);
     }
 
-    private static function getRenderIdField(): Forms\Components\Component {
+    private static function getRenderIdField(): Component {
         return Forms\Components\TagsInput::make('render_ids');
     }
 
-    private static function getFloorField(): Forms\Components\Component {
+    private static function getFloorField(): Component {
         return Forms\Components\TextInput::make('floor')
              ->label('Floor')
              ->translateLabel()
@@ -185,7 +191,7 @@ class SigLocationResource extends Resource
              ->maxLength(255);
     }
 
-    private static function getRoomField(): Forms\Components\Component {
+    private static function getRoomField(): Component {
         return Forms\Components\TextInput::make('room')
              ->label('Room')
              ->translateLabel()
@@ -193,14 +199,14 @@ class SigLocationResource extends Resource
              ->maxLength(255);
     }
 
-    private static function getInfodisplayField(): Forms\Components\Component {
+    private static function getInfodisplayField(): Component {
         return Forms\Components\Toggle::make('infodisplay')
              ->label('Digital display in front of the door?')
              ->translateLabel()
              ->inline(false);
     }
 
-    private static function getRoomSizeField(): Forms\Components\Component {
+    private static function getRoomSizeField(): Component {
         return Forms\Components\TextInput::make('roomsize')
             ->label('Room Size')
             ->translateLabel()
@@ -208,7 +214,7 @@ class SigLocationResource extends Resource
             ->maxLength(255);
     }
 
-    private static function getSeatsField(): Forms\Components\Component {
+    private static function getSeatsField(): Component {
         return Forms\Components\TextInput::make('seats')
             ->label('Seats')
             ->translateLabel()
@@ -216,7 +222,7 @@ class SigLocationResource extends Resource
             ->maxLength(255);
     }
 
-    private static function getEssentialDescriptionField(): Forms\Components\Component {
+    private static function getEssentialDescriptionField(): Component {
         return Forms\Components\Textarea::make('essential_description')
             ->label('Essential Description')
             ->translateLabel()
@@ -224,7 +230,7 @@ class SigLocationResource extends Resource
             ->rows(5);
     }
 
-    private static function getEssentialDescriptionEnField(): Forms\Components\Component {
+    private static function getEssentialDescriptionEnField(): Component {
         return Forms\Components\Textarea::make('essential_description_en')
             ->label('Essential Description (English)')
             ->translateLabel()
@@ -232,7 +238,7 @@ class SigLocationResource extends Resource
             ->rows(5);
     }
 
-    private static function getEssentialField(): Forms\Components\Component {
+    private static function getEssentialField(): Component {
         return Forms\Components\Toggle::make("essential")
             ->label("Show in Essentials (Signage)")
             ->translateLabel()

@@ -3,9 +3,10 @@
 namespace App\Filament\Resources\Ddas\ArtshowItemResource\RelationManagers;
 
 use App\Filament\Resources\Ddas\ArtshowItemResource;
-use Filament\Forms\Form;
+use Filament\Actions\CreateAction;
+use Filament\Actions\EditAction;
 use Filament\Resources\RelationManagers\RelationManager;
-use Filament\Tables;
+use Filament\Schemas\Schema;
 use Filament\Tables\Table;
 use Illuminate\Contracts\Support\Htmlable;
 
@@ -13,8 +14,8 @@ class ArtshowItemRelationManager extends RelationManager
 {
     protected static string $relationship = 'artshowItems';
 
-    public function form(Form $form): Form {
-        return ArtshowItemResource::form($form);
+    public function form(Schema $schema): Schema {
+        return ArtshowItemResource::form($schema);
     }
 
     protected function getTableHeading(): string|Htmlable|null {
@@ -27,10 +28,10 @@ class ArtshowItemRelationManager extends RelationManager
 
         return $table
             ->headerActions([
-                Tables\Actions\CreateAction::make(),
+                CreateAction::make(),
             ])
-            ->actions([
-                Tables\Actions\EditAction::make(),
+            ->recordActions([
+                EditAction::make(),
             ]);
     }
 }

@@ -11,24 +11,31 @@ use App\Filament\Resources\SigEventResource\RelationManagers\DepartmentInfosRela
 use App\Filament\Resources\SigEventResource\RelationManagers\SigFormsRelationManager;
 use App\Filament\Resources\SigEventResource\RelationManagers\SigHostsRelationManager;
 use App\Filament\Resources\SigEventResource\RelationManagers\SigTimeslotsRelationManager;
+use App\Filament\Resources\TimetableEntryResource\RelationManagers\TimetableEntriesRelationManager;
 use App\Filament\Traits\HasActiveIcon;
 use App\Models\SigEvent;
 use App\Models\SigHost;
 use App\Models\SigTag;
 use App\Models\UserRole;
+use Filament\Actions\Action;
+use Filament\Actions\BulkAction;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\EditAction;
+use Filament\Actions\ViewAction;
 use Filament\Forms;
-use Filament\Forms\Components\Actions;
-use Filament\Forms\Form;
-use Filament\Forms\Get;
-use Filament\Infolists\Components\Actions\Action;
 use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\TextEntry;
-use Filament\Pages\SubNavigationPosition;
+use Filament\Pages\Enums\SubNavigationPosition;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Actions;
+use Filament\Schemas\Components\Fieldset;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
+use Filament\Schemas\Schema;
 use Filament\Support\Colors\Color;
-use Filament\Support\Enums\MaxWidth;
+use Filament\Support\Enums\Width;
 use Filament\Tables;
-use Filament\Tables\Actions\BulkAction;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
@@ -43,14 +50,14 @@ class SigEventResource extends Resource
     protected static ?string $model = SigEvent::class;
     protected static ?string $label = "SIGs";
     protected static ?string $cluster = SigManagement::class;
-    protected static ?string $navigationIcon = 'heroicon-o-presentation-chart-bar';
+    protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-presentation-chart-bar';
     protected static ?int $navigationSort = 1;
-    protected static SubNavigationPosition $subNavigationPosition = SubNavigationPosition::Top;
+    protected static ?SubNavigationPosition $subNavigationPosition = SubNavigationPosition::Top;
 
 
-    public static function form(Form $form): Form {
-        return $form
-            ->schema([
+    public static function form(Schema $schema): Schema {
+        return $schema
+            ->components([
                 self::getSigNameFieldSet(),
                 self::getSigHostsFieldSet(),
                 self::getSigLanguageFieldSet(),
@@ -112,11 +119,11 @@ class SigEventResource extends Resource
                 ? SigEventResource::getUrl("edit", ['record' => $record])
                 : SigEventResource::getUrl('view', ['record' => $record])
             )
-            ->actions([
+            ->recordActions([
                 //
             ])
-            ->bulkActions([
-                Tables\Actions\BulkActionGroup::make([
+            ->toolbarActions([
+                BulkActionGroup::make([
                     Approval::getBulkAction()
                         ->authorize("update"),
                     BulkAction::make("text")
@@ -124,7 +131,7 @@ class SigEventResource extends Resource
                         ->label("Text...")
                         ->icon("heroicon-o-document-text")
                         ->translateLabel()
-                        ->form([
+                        ->schema([
                             Forms\Components\Checkbox::make("text_confirmed")
                                 ->label("Proof-Read")
                                 ->translateLabel(),
@@ -152,7 +159,7 @@ class SigEventResource extends Resource
 
     public static function getRelations(): array {
         return [
-            TimetableEntryResource\RelationManagers\TimetableEntriesRelationManager::class,
+            TimetableEntriesRelationManager::class,
             SigTimeslotsRelationManager::class,
             DepartmentInfosRelationManager::class,
             SigHostsRelationManager::class,
@@ -166,8 +173,8 @@ class SigEventResource extends Resource
                 ->translateLabel()
                 ->width(1)
                 ->action(
-                    Tables\Actions\EditAction::make()
-                        ->modalWidth(MaxWidth::SevenExtraLarge)
+                    EditAction::make()
+                        ->modalWidth(Width::SevenExtraLarge)
                     ),
             Tables\Columns\TextColumn::make('name')
                 ->searchable(['name', 'name_en'])
@@ -227,9 +234,9 @@ class SigEventResource extends Resource
                 ->badge()
                 ->color(fn($state) => $state > 0 ? Color::Green : Color::Gray)
                 ->action(
-                    Tables\Actions\ViewAction::make()
+                    ViewAction::make()
                         ->modalHeading(fn($record) => $record->name_localized)
-                        ->infolist([
+                        ->schema([
                             TextEntry::make("additional_info")
                                 ->label("Additional Information")
                                 ->translateLabel(),
@@ -247,14 +254,14 @@ class SigEventResource extends Resource
                                         ->label(""),
                                 ])
                         ])
-                        ->modalWidth(MaxWidth::SevenExtraLarge),
+                        ->modalWidth(Width::SevenExtraLarge),
                 ),
         ];
     }
 
-    private static function getSigNameFieldSet(): Forms\Components\Component {
+    private static function getSigNameFieldSet(): \Filament\Schemas\Components\Component {
         return
-            Forms\Components\Fieldset::make('name')
+            Fieldset::make('name')
             ->label('SIG Details')
             ->translateLabel()
             ->schema([
@@ -290,9 +297,9 @@ class SigEventResource extends Resource
             ->columnSpan(1);
     }
 
-    private static function getSigTagsFieldSet(): Forms\Components\Component {
+    private static function getSigTagsFieldSet(): \Filament\Schemas\Components\Component {
         return
-            Forms\Components\Fieldset::make('tags')
+            Fieldset::make('tags')
                 ->label('Tags')
                 ->translateLabel()
                 ->schema([
@@ -309,9 +316,9 @@ class SigEventResource extends Resource
                 ->columnSpan(1);
     }
 
-    private static function getSigLanguageFieldSet(): Forms\Components\Component {
+    private static function getSigLanguageFieldSet(): \Filament\Schemas\Components\Component {
         return
-            Forms\Components\Fieldset::make('languages')
+            Fieldset::make('languages')
                 ->label('Languages')
                 ->translateLabel()
                 ->schema([
@@ -327,9 +334,9 @@ class SigEventResource extends Resource
                 ->columnSpan(1);
     }
 
-    private static function getSigHostsFieldSet(): Forms\Components\Component {
+    private static function getSigHostsFieldSet(): \Filament\Schemas\Components\Component {
         return
-            Forms\Components\Fieldset::make('hosts')
+            Fieldset::make('hosts')
                 ->label('SIG Hosts')
                 ->schema([
                     Forms\Components\Select::make('sigHosts')
@@ -380,9 +387,9 @@ class SigEventResource extends Resource
                 ->columnSpan(1);
     }
 
-    private static function getSigRegistrationFieldSet(): Forms\Components\Component {
+    private static function getSigRegistrationFieldSet(): \Filament\Schemas\Components\Component {
         return
-            Forms\Components\Fieldset::make('registration')
+            Fieldset::make('registration')
                 ->label('Registration')
                 ->translateLabel()
                 ->schema([
@@ -390,7 +397,7 @@ class SigEventResource extends Resource
                         ->label('Allow Registrations for this Event')
                         ->translateLabel()
                         ->columnSpanFull()
-                        ->afterStateUpdated(function(Forms\Set $set, Get $get, $state) {
+                        ->afterStateUpdated(function(Set $set, Get $get, $state) {
                             if($state)
                                 $set('sigTags', array_merge($get('sigTags'), [3]));
                         })
@@ -407,9 +414,9 @@ class SigEventResource extends Resource
                 ->columnSpan(1);
     }
 
-    private static function getSigDescriptionFieldSet(): Forms\Components\Component {
+    private static function getSigDescriptionFieldSet(): \Filament\Schemas\Components\Component {
         return
-            Forms\Components\Fieldset::make('description')
+            Fieldset::make('description')
                 ->label('Description')
                 ->translateLabel()
                 ->live()
@@ -424,7 +431,7 @@ class SigEventResource extends Resource
                             fn($operation) => $operation != "view" ? TranslateAction::translateToPrimary('description_en', 'description')->authorize("attach", SigEvent::class) : null
                         )
                         ->columnSpan(["2xl" => 1, "default" => 2])
-                        ->afterStateUpdated(fn(Forms\Set $set) => $set('text_confirmed', false)),
+                        ->afterStateUpdated(fn(Set $set) => $set('text_confirmed', false)),
                     Forms\Components\MarkdownEditor::make('description_en')
                         ->label('English')
                         ->translateLabel()
@@ -433,14 +440,14 @@ class SigEventResource extends Resource
                             fn($operation) => $operation != "view" ? TranslateAction::translateToSecondary('description', 'description_en')->authorize("attach", SigEvent::class) : null
                         )
                         ->columnSpan(["2xl" => 1, "default" => 2])
-                        ->afterStateUpdated(fn(Forms\Set $set) => $set('text_confirmed', false)),
+                        ->afterStateUpdated(fn(Set $set) => $set('text_confirmed', false)),
                     Forms\Components\Checkbox::make("text_confirmed")
                         ->label("Proof-Read")
                         ->translateLabel(),
                 ]);
     }
 
-    private static function getAdditionalInfoFieldSet(): Forms\Components\Component {
+    private static function getAdditionalInfoFieldSet(): \Filament\Schemas\Components\Component {
         return Forms\Components\Textarea::make('additional_info')
             ->label(__("Additional Information"))
             ->translateLabel()
@@ -463,7 +470,7 @@ class SigEventResource extends Resource
     }
 
     private static function getTextMandatoryFieldSet() {
-        return Forms\Components\Fieldset::make("text")
+        return Fieldset::make("text")
             ->label("Text")
             ->translateLabel()
             ->schema([
@@ -476,7 +483,7 @@ class SigEventResource extends Resource
     }
 
     private static function getAttributeSection() {
-        return Forms\Components\Section::make(__("Attributes"))
+        return Section::make(__("Attributes"))
             ->schema([
                 Forms\Components\KeyValue::make("attributes")
                     ->nullable()

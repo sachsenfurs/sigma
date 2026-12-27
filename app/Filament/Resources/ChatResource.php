@@ -19,16 +19,20 @@ use App\Models\SigEvent;
 use App\Models\User;
 use App\Models\UserRole;
 use Carbon\Carbon;
-use Filament\Forms\Components\Actions\Action;
-use Filament\Forms\Components\Fieldset;
-use Filament\Forms\Components\Grid;
+use Closure;
+use Filament\Actions\Action;
+use Filament\Actions\BulkAction;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteBulkAction;
 use Filament\Forms\Components\MorphToSelect;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
-use Filament\Forms\Form;
-use Filament\Forms\Get;
-use Filament\Pages\SubNavigationPosition;
+use Filament\Pages\Enums\SubNavigationPosition;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Fieldset;
+use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Schema;
 use Filament\Support\Colors\Color;
 use Filament\Tables;
 use Filament\Tables\Columns\TextColumn;
@@ -46,8 +50,8 @@ class ChatResource extends Resource
     protected static ?string $label = "Chat";
 
     protected static ?string $cluster = MessageCluster::class;
-    protected static ?string $navigationIcon = 'heroicon-o-chat-bubble-bottom-center-text';
-    protected static SubNavigationPosition $subNavigationPosition = SubNavigationPosition::Top;
+    protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-chat-bubble-bottom-center-text';
+    protected static ?SubNavigationPosition $subNavigationPosition = SubNavigationPosition::Top;
 
     public static function getNavigationBadge(): ?string {
         return MessageCluster::getNavigationBadge();
@@ -57,7 +61,7 @@ class ChatResource extends Resource
         return __("Messages");
     }
 
-    public static function form(Form $form): Form {
+    public static function form(Schema $schema): Schema {
         $gridColumns = [
             Select::make("user_id")
                   ->relationship("user", "name")
@@ -80,7 +84,7 @@ class ChatResource extends Resource
                   ->options(ChatStatus::class),
         ];
 
-        return $form->schema([
+        return $schema->components([
             Grid::make()
                 ->columns(count($gridColumns))
                 ->schema($gridColumns),
@@ -190,14 +194,14 @@ class ChatResource extends Resource
                     ->options(ChatStatus::class)
                     ->default(),
             ])
-            ->actions([
+            ->recordActions([
 //                Tables\Actions\ViewAction::make(),
             ])
-            ->bulkActions([
-                Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make(),
-                    Tables\Actions\BulkAction::make("status")
-                        ->form([
+            ->toolbarActions([
+                BulkActionGroup::make([
+                    DeleteBulkAction::make(),
+                    BulkAction::make("status")
+                        ->schema([
                             Select::make("status")
                                 ->options(ChatStatus::class)
                         ])
@@ -229,11 +233,11 @@ class ChatResource extends Resource
     /**
      * target models needs the "HasChats" trait
      */
-    public static function getCreateChatAction(\Closure $default = null): Action {
+    public static function getCreateChatAction(?Closure $default = null): Action {
         return Action::make("chat")
             ->label(fn($record) => $record->chats->count() > 0 ? __("Last Chat") : __("New Chat"))
             ->color(Color::Zinc)
-            ->form([
+            ->schema([
                 Select::make("user_id")
                     ->label(__("User"))
                     ->options(User::select(["id", "name", "reg_id"])->get()->keyBy("id")->map(fn($e) => $e->reg_id . " - ". $e->name))

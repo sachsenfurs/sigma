@@ -9,22 +9,28 @@ use App\Models\SigEvent;
 use App\Models\SigTimeslot;
 use App\Models\TimetableEntry;
 use App\Settings\AppSettings;
-use Filament\Forms\Components\Actions\Action;
+use Filament\Actions\Action;
+use Filament\Actions\BulkAction;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\CreateAction;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\DeleteBulkAction;
+use Filament\Actions\EditAction;
+use Filament\Actions\ViewAction;
 use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\DateTimePicker;
-use Filament\Forms\Components\Grid;
 use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
-use Filament\Forms\Form;
-use Filament\Forms\Get;
-use Filament\Forms\Set;
 use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\RelationManagers\RelationManager;
-use Filament\Support\Enums\MaxWidth;
+use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
+use Filament\Schemas\Schema;
+use Filament\Support\Enums\Width;
 use Filament\Tables;
-use Filament\Tables\Actions\ViewAction;
 use Filament\Tables\Table;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Collection;
@@ -38,7 +44,7 @@ class SigTimeslotsRelationManager extends RelationManager
     public ?SigEvent $sigEvent = null;
 
     protected static string $relationship = 'sigTimeslots';
-    protected static ?string $icon = 'heroicon-o-clock';
+    protected static string | \BackedEnum | null $icon = 'heroicon-o-clock';
 
     public static function getTitle(Model $ownerRecord, string $pageClass): string {
         return __("Time Slots");
@@ -73,9 +79,9 @@ class SigTimeslotsRelationManager extends RelationManager
         return !auth()->user()->hasPermission(Permission::MANAGE_EVENTS, PermissionLevel::WRITE);
     }
 
-    public function form(Form $form): Form {
-        return $form
-            ->schema($this->getTimeslotForm());
+    public function form(Schema $schema): Schema {
+        return $schema
+            ->components($this->getTimeslotForm());
     }
 
     public static function getBadge(Model $ownerRecord, string $pageClass): ?string {
@@ -130,17 +136,17 @@ class SigTimeslotsRelationManager extends RelationManager
                 //
             ])
             ->headerActions([
-                Tables\Actions\CreateAction::make()
+                CreateAction::make()
                     ->disabled($this->entries->count() == 0)
             ])
-            ->actions([
+            ->recordActions([
                 ViewAction::make('view')
                     ->label('Attendees')
                     ->translateLabel()
                     ->icon('heroicon-s-users')
-                    ->modalWidth(MaxWidth::Medium)
+                    ->modalWidth(Width::Medium)
                     ->modalHeading(__('Attendee List'))
-                    ->infolist([
+                    ->schema([
                         RepeatableEntry::make('sigAttendees')
                             ->label('')
                             ->schema([
@@ -151,18 +157,18 @@ class SigTimeslotsRelationManager extends RelationManager
                                     }),
                             ])
                     ]),
-                Tables\Actions\EditAction::make(),
-                Tables\Actions\DeleteAction::make()
+                EditAction::make(),
+                DeleteAction::make()
                     ->label(""),
             ])
-            ->bulkActions([
-                Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make(),
-                    Tables\Actions\BulkAction::make("edit")
+            ->toolbarActions([
+                BulkActionGroup::make([
+                    DeleteBulkAction::make(),
+                    BulkAction::make("edit")
                         ->label("Edit")
                         ->translateLabel()
                         ->icon("heroicon-o-pencil-square")
-                        ->form([
+                        ->schema([
                             DateTimePicker::make('reg_start')
                                  ->label('Registration Start')
                                  ->translateLabel()

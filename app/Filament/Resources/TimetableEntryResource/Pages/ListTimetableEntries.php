@@ -27,7 +27,7 @@ class ListTimetableEntries extends ListRecords
     }
 
     #[On('refresh')]
-    public function refresh() {
+    public function refresh(): void {
         $this->loadTable();
     }
 }

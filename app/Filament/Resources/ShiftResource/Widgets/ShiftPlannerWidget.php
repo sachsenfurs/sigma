@@ -16,35 +16,41 @@ use App\Models\UserRole;
 use App\Models\UserShift;
 use App\Settings\AppSettings;
 use Carbon\Carbon;
-use Filament\Actions\Action;
 use Filament\Forms\Components\DateTimePicker;
-use Filament\Forms\Components\Grid;
-use Filament\Forms\Components\Section;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
-use Filament\Forms\Contracts\HasForms;
-use Filament\Forms\Form;
 use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\TextEntry;
+use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Schema;
 use Filament\Support\Colors\Color;
-use Guava\Calendar\Actions\CreateAction;
-use Guava\Calendar\Actions\DeleteAction;
+use Guava\Calendar\Enums\CalendarViewType;
+use Guava\Calendar\Filament\Actions\CreateAction;
+use Guava\Calendar\Filament\Actions\DeleteAction;
+use Guava\Calendar\Filament\Actions\EditAction;
+use Guava\Calendar\Filament\Actions\ViewAction;
+use Guava\Calendar\Filament\CalendarWidget;
 use Guava\Calendar\ValueObjects\CalendarEvent;
 use Guava\Calendar\ValueObjects\CalendarResource;
-use Guava\Calendar\Widgets\CalendarWidget;
+use Guava\Calendar\ValueObjects\DateSelectInfo;
+use Guava\Calendar\ValueObjects\EventDropInfo;
+use Guava\Calendar\ValueObjects\EventResizeInfo;
+use Guava\Calendar\ValueObjects\FetchInfo;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\HtmlString;
 
-class ShiftPlannerWidget extends CalendarWidget implements HasForms
+class ShiftPlannerWidget extends CalendarWidget
 {
 
-//    protected static string $view = 'filament.resources.shift-resource.widgets.shift-planner-widget';
-    protected static string $view = "filament.resources.shift-resource.pages.shift-planner-widget";
+    protected string $view = "filament.resources.shift-resource.pages.shift-planner-widget";
     protected int | string | array $columnSpan = "full";
-    protected string $calendarView = "resourceTimeGridDay";
+    protected CalendarViewType $calendarView = CalendarViewType::ResourceTimeGridDay;
+    protected bool $useFilamentTimezone = true;
     protected bool $eventClickEnabled = true;
     protected ?string $defaultEventClickAction = "edit";
     protected bool $eventDragEnabled = true;
@@ -64,12 +70,12 @@ class ShiftPlannerWidget extends CalendarWidget implements HasForms
     }
 
     public function getHeading(): HtmlString|string {
-        return new HtmlString($this->form->toHtml()); // HACKERMAN! XD (the calendar widget doesn't support displaying a form by default ...)
+        return new HtmlString($this->form->toHtml());
     }
 
-    public function form(Form $form): Form {
-        return $form
-            ->schema([
+    public function form(Schema $schema): Schema {
+        return $schema
+            ->components([
                 Select::make('user_role_id')
                     ->label(__('Department'))
                     ->placeholder(__("Select"))
@@ -101,13 +107,12 @@ class ShiftPlannerWidget extends CalendarWidget implements HasForms
                 ->model(Shift::class)
                 ->modelLabel(__("Shift"))
                 ->createAnother(false)
-                ->form($this->getSchema())
                 ->authorize("deleteAny", Shift::class)
-                ->mountUsing(function ($arguments, $form) {
-                    return $form->fill([
-                        'start'             => data_get($arguments, 'startStr'),
-                        'end'               => data_get($arguments, 'endStr'),
-                        'shift_type_id'     => data_get($arguments, 'resource.id'),
+                ->mountUsing(function (DateSelectInfo $dateSelect, Schema $schema) {
+                    return $schema->fill([
+                        'start'             => $dateSelect->start,
+                        'end'               => $dateSelect->end,
+                        'shift_type_id'     => $dateSelect->resource?->getId(),
                         'sig_location_id'   => $this->sig_location_id,
                         'necessity'         => Necessity::MANDATORY,
                         'max_user'          => 1
@@ -116,30 +121,31 @@ class ShiftPlannerWidget extends CalendarWidget implements HasForms
         ];
     }
 
-    public function onEventDrop(array $info = []): bool {
-        if(data_get($info, "event.extendedProps.model") != Shift::class)
-            return false;
-        if(!Gate::check("delete", Shift::findOrFail(data_get($info, "event.extendedProps.key"))))
-            return false;
-
-        parent::onEventDrop($info);
-        if($shiftType = ShiftType::find(data_get($info, 'event.resourceIds.0'))) {
-            /**
-             * @var Shift $record
-             */
-            $record = $this->getEventRecord();
-            $record->type()->associate($shiftType);
-            $record->start = Carbon::parse(data_get($info, "event.start"))->tz(config("app.timezone"));
-            $record->end = Carbon::parse(data_get($info, "event.end"))->tz(config("app.timezone"));
-            $record->save();
-            $this->refreshRecords();
-            return true;
-        }
-        return false;
+    protected function onEventDrop(EventDropInfo $info, Model $event): bool {
+        return $this->moveShift($event, $info->event);
     }
 
-    public function onEventResize(array $info = []): bool {
-        return $this->onEventDrop($info);
+    protected function onEventResize(EventResizeInfo $info, Model $event): bool {
+        return $this->moveShift($event, $info->event);
+    }
+
+    private function moveShift(Model $record, CalendarEvent $event): bool {
+        if (!$record instanceof Shift || $record->locked || Gate::denies('delete', $record)) {
+            return false;
+        }
+
+        $shiftType = ShiftType::find($event->getResourceIds()[0] ?? $record->shift_type_id);
+        if (!$shiftType) {
+            return false;
+        }
+
+        $record->type()->associate($shiftType);
+        $record->start = $event->getStart()->tz(config('app.timezone'));
+        $record->end = $event->getEnd()->tz(config('app.timezone'));
+        $record->save();
+        $this->refreshRecords();
+
+        return true;
     }
 
 
@@ -179,23 +185,21 @@ class ShiftPlannerWidget extends CalendarWidget implements HasForms
         ];
     }
 
-    public function getEventContent(): null|string|array {
-        return new HtmlString('<span x-text="(new Date(event.start)).toLocaleTimeString(undefined, { hour: \'2-digit\', minute: \'2-digit\' })"></span>
-            <span x-show="!event.resourceIds.includes(\'0\') && event.editable === false">🔒</span>
+    protected function eventContent(): string {
+        return '<span x-text="(new Date(event.start)).toLocaleTimeString(undefined, { hour: \'2-digit\', minute: \'2-digit\' })"></span>
+            <span x-show="!event.resourceIds.includes(\'0\') && event.extendedProps.dragLocked">🔒</span>
             <span x-show="event.extendedProps.team">‼️</span>
             <span x-text="event.extendedProps.username"></span>
             <span x-show="event.title"> | </span>
             <span x-text="event.title"></span>
             <div x-show="event.extendedProps.sigLocation">
                 <i><span x-text="event.extendedProps.sigLocation"></span></i>
-            </div>');
+            </div>';
 
     }
 
-    public function getEvents(array $fetchInfo = []): Collection|array {
-        $start      = Carbon::parse($fetchInfo['startStr'] ?? now());
-        $end        = Carbon::parse($fetchInfo['endStr'] ?? now());
-        $query      = TimetableEntry::with(["sigEvent", "sigLocation"])->whereBetween("start", [$start, $end]);
+    protected function getEvents(FetchInfo $info): Collection|array {
+        $query = TimetableEntry::with(["sigEvent", "sigLocation"])->whereBetween("start", [$info->start, $info->end]);
         if($this->sig_location_id)
             $query->where("sig_location_id", $this->sig_location_id);
 
@@ -220,20 +224,20 @@ class ShiftPlannerWidget extends CalendarWidget implements HasForms
                         // highlight empty mandatory shifts
                         'border border-4 border-pink-600' => $shift->necessity == Necessity::MANDATORY AND $shift->userShifts->count() == 0,
                     ])
-                    ->backgroundColor("rgb(". match($shift->necessity) {
+                    ->backgroundColor(match($shift->necessity) {
                             Necessity::OPTIONAL => Color::Green[700],
                             Necessity::NICE_TO_HAVE => Color::Yellow[400],
                             Necessity::MANDATORY => Color::Red[700],
                             default => Color::Gray[400],
-                        }.")")
-                    ->textColor("rgb(". match($shift->necessity) {
+                        })
+                    ->textColor(match($shift->necessity) {
                             Necessity::NICE_TO_HAVE => Color::Gray[900],
                             default => Color::Neutral[50],
-                        } .")")
+                        })
                     ->model(Shift::class)
                     ->title($shift->info ?? "")
-                    ->start($shift->start->shiftTimezone("UTC"))
-                    ->end($shift->end->shiftTimezone("UTC"))
+                    ->start($shift->start)
+                    ->end($shift->end)
                     ->editable(!$shift->locked)
                     ->resourceId($shift->shift_type_id)
                     ->extendedProps([
@@ -249,8 +253,8 @@ class ShiftPlannerWidget extends CalendarWidget implements HasForms
                 ->map(fn($e) => CalendarEvent::make()
                     ->key($e->id)
                     ->title($e->sigEvent->name_localized)
-                    ->start($e->start->shiftTimezone('UTC'))
-                    ->end($e->end->shiftTimezone('UTC'))
+                    ->start($e->start)
+                    ->end($e->end)
                     ->resourceId(0)
                     ->editable(false)
                     ->model(TimetableEntry::class)
@@ -266,9 +270,9 @@ class ShiftPlannerWidget extends CalendarWidget implements HasForms
     }
 
 
-    public function viewAction(): Action {
-        return parent::viewAction()->make("view")
-            ->infolist([
+    public function viewAction(): ViewAction {
+        return parent::viewAction()
+            ->schema([
                 TextEntry::make("sigEvent.name_localized")
                     ->label(__("Event Name"))
                     ->url(fn($record) => SigEventResource::getUrl("view", ['record' => $record->sig_event_id]))
@@ -292,7 +296,7 @@ class ShiftPlannerWidget extends CalendarWidget implements HasForms
                         });
                     })
                     ->schema([
-                        \Filament\Infolists\Components\Section::make()
+                        Section::make()
                             ->schema([
                                 TextEntry::make("userRole")
                                     ->inlineLabel()
@@ -312,8 +316,9 @@ class ShiftPlannerWidget extends CalendarWidget implements HasForms
             ->modelLabel(__("Timetable Entry"));
     }
 
-    public function editAction(): Action {
+    public function editAction(): EditAction {
         return parent::editAction()
+            ->authorize('update')
             ->modelLabel(__("Shift"))
             ->extraModalFooterActions([
                 DeleteAction::make()
@@ -322,10 +327,12 @@ class ShiftPlannerWidget extends CalendarWidget implements HasForms
             ]);
     }
 
-    public function getSchema(?string $model = null): ?array {
-        if($model != null AND $model != Shift::class)
-            return [];
-        return [
+    protected function shiftSchema(Schema $schema): Schema {
+        return self::configureShiftForm($schema, $this->sig_location_id);
+    }
+
+    public static function configureShiftForm(Schema $schema, ?int $locationId = null): Schema {
+        return $schema->components([
             Grid::make()
                 ->schema([
                     Select::make("users")
@@ -361,7 +368,7 @@ class ShiftPlannerWidget extends CalendarWidget implements HasForms
                                   ->relationship('sigLocation', "name")
                                   ->label(__("Location"))
                                   ->preload()
-                                  ->default($this->sig_location_id)
+                                  ->default($locationId)
                                   ->searchable(['name', 'name_en', 'description', 'description_en'])
                                   ->getOptionLabelFromRecordUsing(FormHelper::formatLocationWithDescription()),
                             DateTimePicker::make("start")
@@ -390,7 +397,7 @@ class ShiftPlannerWidget extends CalendarWidget implements HasForms
                                 ->label(__("Locked")),
                         ]),
                 ])
-        ];
+        ]);
     }
 
     public function getResources(): array|Collection {
@@ -401,5 +408,4 @@ class ShiftPlannerWidget extends CalendarWidget implements HasForms
                         CalendarResource::make("0")->title(__("Schedule"))
         );
     }
-
 }

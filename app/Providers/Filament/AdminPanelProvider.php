@@ -5,21 +5,21 @@ namespace App\Providers\Filament;
 use App\Filament\Widgets\DashboardWidget;
 use App\Http\Middleware\SetLocale;
 use App\Settings\AppSettings;
+use Filament\Actions\Action;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
-use Filament\Infolists\Infolist;
-use Filament\Navigation\MenuItem;
 use Filament\Pages;
 use Filament\Panel;
 use Filament\PanelProvider;
+use Filament\Schemas\Schema;
 use Filament\Support\Colors\Color;
-use Filament\Support\Enums\MaxWidth;
+use Filament\Support\Enums\Width;
 use Filament\Tables\Table;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
-use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\AuthenticateSession;
 use Illuminate\Session\Middleware\StartSession;
@@ -29,24 +29,24 @@ class AdminPanelProvider extends PanelProvider
 {
     public function panel(Panel $panel): Panel
     {
-        // Default pagination for all tables
-        Table::configureUsing(function(Table $table): void {
-            $table->defaultPaginationPageOption(25);
-        });
-        Table::$defaultDateTimeDisplayFormat = "l, d.m.Y - H:i";
-        Table::$defaultDateDisplayFormat = "l, d.m.Y";
-        Table::$defaultCurrency = config("app.currency");
+        $dateFormat = 'l, d.m.Y';
+        $dateTimeFormat = $dateFormat . ' - H:i';
 
-        Infolist::$defaultDateTimeDisplayFormat = Table::$defaultDateTimeDisplayFormat;
-        Infolist::$defaultDateDisplayFormat     = Table::$defaultDateDisplayFormat;
-
-        DateTimePicker::configureUsing(function(DateTimePicker $datePicker) {
-            $datePicker->displayFormat(Table::$defaultDateTimeDisplayFormat);
-        });
+        Table::configureUsing(fn (Table $table) => $table
+            ->defaultPaginationPageOption(25)
+            ->defaultDateTimeDisplayFormat($dateTimeFormat)
+            ->defaultDateDisplayFormat($dateFormat)
+            ->defaultCurrency(config('app.currency'))
+            ->deferFilters(false));
+        Schema::configureUsing(fn (Schema $schema) => $schema
+            ->defaultDateTimeDisplayFormat($dateTimeFormat)
+            ->defaultDateDisplayFormat($dateFormat));
+        DateTimePicker::configureUsing(fn (DateTimePicker $picker) => $picker->displayFormat($dateTimeFormat));
 
         return $panel
             ->default()
             ->id('admin')
+            ->plugin(FilamentSigCalendarProvider::plugin())
             ->path('admin')
             ->colors([
                 'primary' => Color::hex("#d47f2f"),
@@ -71,7 +71,7 @@ class AdminPanelProvider extends PanelProvider
                 AuthenticateSession::class,
                 SetLocale::class,
                 ShareErrorsFromSession::class,
-                VerifyCsrfToken::class,
+                PreventRequestForgery::class,
                 SubstituteBindings::class,
                 DisableBladeIconComponents::class,
                 DispatchServingFilamentEvent::class,
@@ -81,12 +81,12 @@ class AdminPanelProvider extends PanelProvider
             ])
 //            ->breadcrumbs(false)
             ->userMenuItems([
-                MenuItem::make()
+                Action::make('leaveAdmin')
                         ->label(__("Leave Admin Interface"))
                         ->url(fn (): string => "/")
                         ->icon('heroicon-m-cog-8-tooth'),
             ])
-            ->maxContentWidth(MaxWidth::Full)
+            ->maxContentWidth(Width::Full)
             ->sidebarCollapsibleOnDesktop()
             ;
     }

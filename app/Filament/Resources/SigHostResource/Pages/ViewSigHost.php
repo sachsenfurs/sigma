@@ -5,8 +5,8 @@ namespace App\Filament\Resources\SigHostResource\Pages;
 use App\Filament\Resources\SigHostResource;
 use Filament\Infolists\Components\IconEntry;
 use Filament\Infolists\Components\TextEntry;
-use Filament\Infolists\Infolist;
 use Filament\Resources\Pages\ViewRecord;
+use Filament\Schemas\Schema;
 use Illuminate\Contracts\Support\Htmlable;
 
 class ViewSigHost extends ViewRecord
@@ -17,8 +17,8 @@ class ViewSigHost extends ViewRecord
         return $this->record->name;
     }
 
-    public function infolist(Infolist $infolist): Infolist {
-        return $infolist->schema([
+    public function infolist(Schema $schema): Schema {
+        return $schema->components([
             TextEntry::make('reg_id')
                 ->label("Reg Number")
                 ->translateLabel()

@@ -5,9 +5,10 @@ namespace App\Filament\Resources\TimetableEntryResource\Pages;
 use App\Filament\Clusters\SigPlanning;
 use App\Filament\Resources\SigEventResource\RelationManagers\SigTimeslotsRelationManager;
 use App\Filament\Resources\TimetableEntryResource;
+use Closure;
 use Filament\Actions;
-use Filament\Forms\Components\Grid;
 use Filament\Resources\Pages\EditRecord;
+use Filament\Schemas\Components\Grid;
 use Illuminate\Database\Eloquent\Model;
 
 class EditTimetableEntry extends EditRecord
@@ -33,7 +34,7 @@ class EditTimetableEntry extends EditRecord
         ] : [];
     }
 
-    public static function getEditAction(): \Closure {
+    public static function getEditAction(): Closure {
         return function (Model $record, array $data) {
             return self::handleUpdate($record, $data);
         };
@@ -61,7 +62,7 @@ class EditTimetableEntry extends EditRecord
         return $record;
     }
 
-    public static function getSchema() {
+    public static function getEntryFields() {
         return [
             Grid::make()
                 ->columns(2)
