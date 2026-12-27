@@ -186,14 +186,16 @@ class BarqScheduleBuilder
             ->first() ?? now();
     }
 
-    private function localized(?string $de, ?string $en = null): array {
+    private function localized(?string $de, ?string $en = null): ?array {
         $de = filled($de) ? $de : $en;
         $en = filled($en) ? $en : $de;
 
-        return array_filter([
+        $localized = array_filter([
             'de-DE' => $de,
             'en-US' => $en,
         ], fn(?string $value): bool => filled($value));
+
+        return empty($localized) ? null : $localized;
     }
 
     private function withoutEmpty(array $values): array {
