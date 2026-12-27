@@ -33,7 +33,7 @@
                 </div>
         @endif
 
-        @if($form->sigEvents)
+        @if($form->sigEvents->count())
             <div class="row justify-content-center mb-4">
                 <div class="col-md-6">
                     <div class="card">
@@ -77,9 +77,10 @@
                                 <div class="form-group">
                                     <label
                                         for="{{ $formData['name'] }}"
-                                        class="form-label mt-2"
+                                        class="form-label mt-3 mb-1 fw-bold"
                                     >
-                                        {{ App::getLocale() == 'en' ? ($formData['label_en'] ?? $formData['label']) : $formData['label'] }}@if($formData['required'] ?? false)*@endif:
+                                        {{ App::getLocale() == 'en' ? ($formData['label_en'] ?? $formData['label']) : $formData['label'] }}@if($formData['required'] ?? false)
+                                        <span class="small text-danger"> *</span>@endif
                                     </label>
                                     @switch($formField['type'])
                                         @case('text')
@@ -88,7 +89,22 @@
                                                 class="form-control"
                                                 id="{{ $formData['name'] }}"
                                                 name="form_data[{{ $formData['name'] }}]"
-                                                value="{{ old($formData['name'], $filledData) }}"
+                                                value="{{ old("form_data.".$formData['name'], $filledData) }}"
+                                                minlength="{{ $formData['min'] ?? 0 }}"
+                                                maxlength="{{ $formData['max'] ?? 1000 }}"
+                                                @if($formData['required'] ?? false) required @endif
+                                                @if($form->form_closed) disabled readonly @endif
+                                            />
+                                            @break
+                                        @case('number')
+                                            <input
+                                                type="number"
+                                                class="form-control"
+                                                id="{{ $formData['name'] }}"
+                                                name="form_data[{{ $formData['name'] }}]"
+                                                value="{{ old("form_data.".$formData['name'], $filledData) }}"
+                                                min="{{ $formData['min'] ?? 0 }}"
+                                                max="{{ $formData['max'] ?? 1000 }}"
                                                 @if($formData['required'] ?? false) required @endif
                                                 @if($form->form_closed) disabled readonly @endif
                                             />
@@ -98,9 +114,12 @@
                                                 class="form-control"
                                                 id="{{ $formData['name'] }}"
                                                 name="form_data[{{ $formData['name'] }}]"
+                                                rows="6"
+                                                minlength="{{ $formData['min'] ?? 0 }}"
+                                                maxlength="{{ $formData['max'] ?? 1000 }}"
                                                 @if($formData['required'] ?? false) required @endif
                                                 @if($form->form_closed) disabled readonly @endif
-                                            >{{ old($formData['name'], $filledData) }}</textarea>
+                                            >{{ old("form_data.".$formData['name'], $filledData) }}</textarea>
                                             @break
                                         @case('file_upload')
                                             @if ($filledData)
@@ -112,7 +131,7 @@
                                                 class="form-control"
                                                 id="{{ $formData['name'] }}"
                                                 name="form_data[{{ $formData['name'] }}]"
-                                                @if($formData['required'] ?? false) required @endif
+                                                @if(($formData['required'] ?? false) && !$filledData) required @endif
                                                 @if($form->form_closed) disabled readonly @endif
                                             />
                                             @break
@@ -123,7 +142,8 @@
                                                 id="{{ $formData['name'] }}"
                                                 name="form_data[{{ $formData['name'] }}]"
                                                 value = "1"
-                                                @if(old($formData['name'], $filledData) == 1) checked @endif
+                                                class="m-1 d-block"
+                                                @if(old("form_data.".$formData['name'], $filledData) == 1) checked @endif
                                                 @if($formData['required'] ?? false) required @endif
                                                 @if($form->form_closed) disabled readonly @endif
                                             />
@@ -147,7 +167,7 @@
                                                     @php($optionData = $option['data'])
                                                     <option
                                                         value="{{ $optionData['value'] }}"
-                                                        @if(old($formData['name'], $filledData) == $optionData['value']) selected @endif
+                                                        @if(old("form_data.".$formData['name'], $filledData) == $optionData['value']) selected @endif
                                                     >
                                                         {{ App::getLocale() == 'en' ? ($optionData['label_en'] ?? $optionData['label']) : $optionData['label'] }}
                                                     </option>
