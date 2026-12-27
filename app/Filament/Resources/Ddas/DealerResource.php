@@ -11,10 +11,16 @@ use App\Models\Ddas\Dealer;
 use App\Models\Ddas\DealerTag;
 use App\Models\SigLocation;
 use App\Settings\DealerSettings;
+use Filament\Actions\BulkAction;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteBulkAction;
+use Filament\Actions\EditAction;
 use Filament\Forms;
-use Filament\Forms\Components\Actions;
-use Filament\Forms\Form;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Actions;
+use Filament\Schemas\Components\Fieldset;
+use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Schema;
 use Filament\Tables;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
@@ -27,9 +33,9 @@ class DealerResource extends Resource
 {
     protected static ?string $model = Dealer::class;
 
-    protected static ?string $navigationIcon = 'heroicon-o-shopping-cart';
+    protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-shopping-cart';
 
-    protected static ?string $navigationGroup = "Dealer's Den";
+    protected static string | \UnitEnum | null $navigationGroup = "Dealer's Den";
 
     protected static ?int $navigationSort = 300;
 
@@ -53,10 +59,10 @@ class DealerResource extends Resource
     }
 
 
-    public static function form(Form $form): Form {
-        return $form
-            ->schema([
-                Forms\Components\Fieldset::make("User Details")
+    public static function form(Schema $schema): Schema {
+        return $schema
+            ->components([
+                Fieldset::make("User Details")
                     ->translateLabel()
                     ->columnSpanFull()
                     ->schema([
@@ -67,7 +73,7 @@ class DealerResource extends Resource
                             ->translateLabel()
                             ->relationship('user', 'name')
                             ->columnSpan(1),
-                        Forms\Components\Grid::make()
+                        Grid::make()
                             ->columnSpan(1)
                             ->schema([
                                     Forms\Components\Radio::make('approval')
@@ -82,7 +88,7 @@ class DealerResource extends Resource
                                        ->visibleOn("edit")
                             ]),
                     ]),
-                Forms\Components\Fieldset::make("Dealer Details")#
+                Fieldset::make("Dealer Details")#
                     ->translateLabel()
                     ->columns(3)
                     ->schema([
@@ -101,7 +107,7 @@ class DealerResource extends Resource
                             ->relationship('sigLocation')
                             ->getOptionLabelFromRecordUsing(FormHelper::formatLocationWithDescription()),
 
-                        Forms\Components\Grid::make()
+                        Grid::make()
                             ->columns(2)
                             ->schema([
                                 Forms\Components\Textarea::make('info')
@@ -215,19 +221,19 @@ class DealerResource extends Resource
                     ->label("Location")
                     ->translateLabel(),
             ])
-            ->actions([
-                Tables\Actions\EditAction::make()->modalWidth("7xl"),
+            ->recordActions([
+                EditAction::make()->modalWidth("7xl"),
             ])
-            ->bulkActions([
-                Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make(),
+            ->toolbarActions([
+                BulkActionGroup::make([
+                    DeleteBulkAction::make(),
                     Approval::getBulkAction()
                         ->authorize("updateAny", Dealer::class),
-                    Tables\Actions\BulkAction::make("sigLocation")
+                    BulkAction::make("sigLocation")
                         ->authorize("updateAny", Dealer::class)
                         ->label("Set Location")
                         ->translateLabel()
-                        ->form([
+                        ->schema([
                             Forms\Components\Select::make("sig_location_id")
                                 ->label("Location")
                                 ->translateLabel()
@@ -242,7 +248,7 @@ class DealerResource extends Resource
                 ]),
             ])
             ->defaultSort(fn(Builder $query): Builder => $query->orderBy("approval")->orderBy("name"))
-            ->recordAction(Tables\Actions\EditAction::class)
+            ->recordAction(EditAction::class)
             ->recordUrl(function(Model $record) {
                 return self::canEdit($record) ? null : self::getUrl('view', ['record' => $record]);
             });

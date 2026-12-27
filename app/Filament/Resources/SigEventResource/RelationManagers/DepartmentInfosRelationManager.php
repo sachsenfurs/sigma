@@ -2,8 +2,13 @@
 
 namespace App\Filament\Resources\SigEventResource\RelationManagers;
 
-use Filament\Resources\RelationManagers\RelationManager;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\CreateAction;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\DeleteBulkAction;
+use Filament\Actions\EditAction;
 use Filament\Forms;
+use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
@@ -11,7 +16,7 @@ use Illuminate\Database\Eloquent\Model;
 class DepartmentInfosRelationManager extends RelationManager
 {
     protected static string $relationship = 'departmentInfos';
-    protected static ?string $icon = 'heroicon-o-user-group';
+    protected static string | \BackedEnum | null $icon = 'heroicon-o-user-group';
 
     public static function getPluralModelLabel(): ?string {
         return __("Assigned Departments");
@@ -56,14 +61,14 @@ class DepartmentInfosRelationManager extends RelationManager
                 //
             ])
             ->headerActions([
-                Tables\Actions\CreateAction::make()
+                CreateAction::make()
                     ->label('Assign Department')
                     ->translateLabel()
                     ->modalHeading(__('Assign Department'))
                     ->modalSubmitActionLabel(__('Assign'))
                     ->createAnother(false)
                     ->successNotificationTitle(__('Department Assigned'))
-                    ->form([
+                    ->schema([
                         Forms\Components\Select::make('user_role_id')
                             ->label('Department')
                             ->translateLabel()
@@ -79,13 +84,13 @@ class DepartmentInfosRelationManager extends RelationManager
                             ->required()
                     ]),
             ])
-            ->actions([
-                Tables\Actions\EditAction::make()
+            ->recordActions([
+                EditAction::make()
                     ->label('Edit Requirements')
                     ->translateLabel()
                     ->modalHeading(__('Edit Requirements'))
                     ->successNotificationTitle(__('Requirements Edited'))
-                    ->form([
+                    ->schema([
                         Forms\Components\Select::make('user_role_id')
                             ->label('Department')
                             ->translateLabel()
@@ -100,15 +105,15 @@ class DepartmentInfosRelationManager extends RelationManager
                             ->rows(4)
                             ->required()
                     ]),
-                Tables\Actions\DeleteAction::make()
+                DeleteAction::make()
                     ->label('Remove Department')
                     ->translateLabel()
                     ->modalHeading(__('Remove Department'))
                     ->successNotificationTitle(__('Department Removed')),
             ])
-            ->bulkActions([
-                Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make(),
+            ->toolbarActions([
+                BulkActionGroup::make([
+                    DeleteBulkAction::make(),
                 ]),
             ]);
     }

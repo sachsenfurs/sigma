@@ -2,13 +2,17 @@
 
 namespace App\Filament\Resources;
 
+use App\Filament\Resources\SigEventResource\RelationManagers\SigHostsRelationManager;
 use App\Filament\Resources\UserResource\Pages;
 use App\Filament\Resources\UserResource\RelationManagers;
 use App\Filament\Traits\HasActiveIcon;
 use App\Models\User;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteBulkAction;
+use Filament\Actions\EditAction;
 use Filament\Forms;
-use Filament\Forms\Form;
 use Filament\Resources\Resource;
+use Filament\Schemas\Schema;
 use Filament\Tables;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
@@ -18,11 +22,11 @@ class UserResource extends Resource
     use HasActiveIcon;
     protected static ?string $model = User::class;
 
-    protected static ?string $navigationGroup = "System";
+    protected static string | \UnitEnum | null $navigationGroup = "System";
 
     protected static ?int $navigationSort = 1100;
 
-    protected static ?string $navigationIcon = 'heroicon-o-user-group';
+    protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-user-group';
 
     public static function getLabel(): ?string {
         return __('User');
@@ -32,9 +36,9 @@ class UserResource extends Resource
         return __('Users');
     }
 
-    public static function form(Form $form): Form {
-        return $form
-            ->schema([
+    public static function form(Schema $schema): Schema {
+        return $schema
+            ->components([
                 Forms\Components\TextInput::make('name')
                     ->required()
                     ->helperText(__("This field is overwritten with every user logon"))
@@ -54,12 +58,12 @@ class UserResource extends Resource
             ->filters([
                 self::getRoleFilter(),
             ])
-            ->actions([
-                Tables\Actions\EditAction::make(),
+            ->recordActions([
+                EditAction::make(),
             ])
-            ->bulkActions([
-                Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make(),
+            ->toolbarActions([
+                BulkActionGroup::make([
+                    DeleteBulkAction::make(),
                 ]),
             ]);
     }
@@ -98,7 +102,7 @@ class UserResource extends Resource
             RelationManagers\RoleRelationManager::class,
             RelationManagers\ArtistsRelationManager::class,
             RelationManagers\DealersRelationManager::class,
-            SigEventResource\RelationManagers\SigHostsRelationManager::class,
+            SigHostsRelationManager::class,
             RelationManagers\FavoritesRelationManager::class,
             RelationManagers\ArtshowBidsRelationManager::class,
             RelationManagers\NotificationsRelationManager::class,
@@ -122,5 +126,4 @@ class UserResource extends Resource
             ->getOptionLabelFromRecordUsing(fn($record) => $record->name_localized)
             ->relationship('roles', 'name', fn (Builder $query) => $query->orderBy('name'));
     }
-
 }

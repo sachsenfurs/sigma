@@ -5,21 +5,26 @@ namespace App\Filament\Resources\SigFormResource\RelationManagers;
 use App\Enums\Approval;
 use App\Filament\Helper\FormHelper;
 use App\Models\SigFilledForm;
+use Closure;
+use Filament\Actions\Action;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\EditAction;
+use Filament\Actions\ViewAction;
 use Filament\Forms;
-use Filament\Forms\Form;
+use Filament\Forms\Components\Textarea;
 use Filament\Infolists\Components\IconEntry;
 use Filament\Infolists\Components\ImageEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\RelationManagers\RelationManager;
+use Filament\Schemas\Components\Component;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Schema;
 use Filament\Support\Colors\Color;
 use Filament\Tables;
 use Filament\Tables\Table;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\App;
-use Filament\Forms\Components\Textarea;
-use Filament\Forms\Get;
-use Filament\Tables\Actions\DeleteAction;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\HtmlString;
 class SigFilledFormsRelationManager extends RelationManager
@@ -31,9 +36,9 @@ class SigFilledFormsRelationManager extends RelationManager
         return __('Filled forms');
     }
 
-    public function form(Form $form): Form {
-        return $form
-            ->schema([
+    public function form(Schema $schema): Schema {
+        return $schema
+            ->components([
                 Forms\Components\TextInput::make('sig_form_id')
                     ->required()
                     ->maxLength(255),
@@ -47,11 +52,11 @@ class SigFilledFormsRelationManager extends RelationManager
             ->filters([
                 self::getApprovalFilter(),
             ])
-            ->bulkActions([
+            ->toolbarActions([
                 Approval::getBulkAction([self::getRejectComponent()]),
             ])
             ->headerActions([
-                Tables\Actions\Action::make("export")
+                Action::make("export")
                     ->label("CSV Export")
                     ->action(function() {
                         $fileName = 'export_' . now()->format('Y-m-d_H-i-s') . '.csv';
@@ -112,7 +117,7 @@ class SigFilledFormsRelationManager extends RelationManager
                     }),
             ])
             ->columns($this->getTableColumns())
-            ->actions($this->getTableEntryActions())
+            ->recordActions($this->getTableEntryActions())
             ->striped();
     }
 
@@ -184,13 +189,13 @@ class SigFilledFormsRelationManager extends RelationManager
         return App::getLocale() === 'en' ? $formData['label_en'] : $formData['label'] . ($formData['required'] ? ' *' : '');
     }
 
-    private function getState($formData): \Closure {
+    private function getState($formData): Closure {
         return function ($record) use ($formData) {
             return $record->form_data['form_data'][$formData['name']] ?? false;
         };
     }
 
-    private function getSelectState($formData): \Closure {
+    private function getSelectState($formData): Closure {
         return function ($record) use ($formData) {
             $value = $record->form_data['form_data'][$formData['name']] ?? null;
 
@@ -263,11 +268,11 @@ class SigFilledFormsRelationManager extends RelationManager
             }
         }
         return [
-            Tables\Actions\ViewAction::make()
+            ViewAction::make()
                 ->modalHeading(fn($record) => $record->user->name)
-                ->infolist($viewEntries)
+                ->schema($viewEntries)
                 ->modalFooterActions([
-                    Tables\Actions\Action::make("approve")
+                    Action::make("approve")
                         ->label(__("Approve"))
                         ->action(function (SigFilledForm $record) {
                             $record->approval = Approval::APPROVED;
@@ -276,9 +281,9 @@ class SigFilledFormsRelationManager extends RelationManager
                         ->requiresConfirmation()
                         ->visible(fn($record) => $record->approval == Approval::PENDING)
                         ->cancelParentActions(),
-                    Tables\Actions\Action::make("reject")
+                    Action::make("reject")
                         ->label(__("Reject"))
-                        ->form([
+                        ->schema([
                             Forms\Components\TextInput::make("rejection_reason")
                         ])
                         ->color(Color::Red)
@@ -290,7 +295,7 @@ class SigFilledFormsRelationManager extends RelationManager
                         ->visible(fn($record) => $record->approval == Approval::PENDING)
                         ->cancelParentActions()
                 ]),
-            Tables\Actions\EditAction::make()
+            EditAction::make()
                 ->authorize("update")
                 ->modalHeading(__('Approve or reject form'))
                 ->modalDescription(function ($record) {
@@ -300,7 +305,7 @@ class SigFilledFormsRelationManager extends RelationManager
                     }
                     return null;
                 })
-                ->form([
+                ->schema([
                     Forms\Components\Radio::make('approval')
                         ->label('Approval')
                         ->translateLabel()
@@ -317,12 +322,12 @@ class SigFilledFormsRelationManager extends RelationManager
         ];
     }
 
-    private static function getRejectComponent(): Forms\Components\Component {
+    private static function getRejectComponent(): Component {
         return Textarea::make('rejection_reason')
                 ->label('Rejection reason')
                 ->translateLabel()
-                ->visible(fn (Get $get) => $get('approval') == Approval::REJECTED->value)
-                ->required(fn (Get $get) => $get('approval') == Approval::REJECTED->value)
+                ->visible(fn (Get $get) => $get('approval') === Approval::REJECTED)
+                ->required(fn (Get $get) => $get('approval') === Approval::REJECTED)
                 ->live()
                 ->rows(3);
     }

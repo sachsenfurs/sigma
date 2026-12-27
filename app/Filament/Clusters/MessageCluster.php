@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Cache;
 class MessageCluster extends Cluster
 {
     use HasActiveIcon;
-    protected static ?string $navigationIcon = 'heroicon-o-chat-bubble-bottom-center-text';
+    protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-chat-bubble-bottom-center-text';
     protected static ?int $navigationSort = 1;
 
     public static function getNavigationLabel(): string {
@@ -24,5 +24,4 @@ class MessageCluster extends Cluster
     public static function getNavigationBadge(): ?string {
         return Cache::remember("filamentUnreadMessages".auth()->id(), 10, fn() => Message::unreadAdmin()->whereHas("chat", fn($query) => $query->involved())->count()) ?: null;
     }
-
 }

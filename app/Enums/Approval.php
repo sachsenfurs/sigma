@@ -3,17 +3,17 @@
 namespace App\Enums;
 
 use App\Enums\Attributes\Color;
-use App\Enums\Attributes\Style;
 use App\Enums\Attributes\Icon;
 use App\Enums\Attributes\Name;
+use App\Enums\Attributes\Style;
 use App\Enums\Traits\AttributableEnum;
+use Filament\Actions\Action;
+use Filament\Actions\BulkAction;
 use Filament\Forms\Components\Radio;
 use Filament\Support\Colors\Color as FilamentColor;
 use Filament\Support\Contracts\HasColor;
 use Filament\Support\Contracts\HasIcon;
 use Filament\Support\Contracts\HasLabel;
-use Filament\Tables\Actions\Action;
-use Filament\Tables\Actions\BulkAction;
 use Illuminate\Database\Eloquent\Collection;
 
 enum Approval: int implements HasLabel, HasColor, HasIcon
@@ -71,7 +71,7 @@ enum Approval: int implements HasLabel, HasColor, HasIcon
         return BulkAction::make("approval")
             ->icon("heroicon-o-question-mark-circle")
             ->translateLabel()
-            ->form(
+            ->schema(
                 array_merge(
                     [
                         Radio::make("approval")

@@ -3,8 +3,8 @@
 namespace App\Filament\Resources\SigHostResource\RelationManagers;
 
 use App\Filament\Resources\SigEventResource;
+use Filament\Actions\EditAction;
 use Filament\Resources\RelationManagers\RelationManager;
-use Filament\Tables;
 use Filament\Tables\Table;
 
 class SigEventsRelationManager extends RelationManager
@@ -14,12 +14,11 @@ class SigEventsRelationManager extends RelationManager
     public function table(Table $table): Table {
         return SigEventResource::table($table)
             ->heading(__('Assigned SIGs'))
-            ->actions([
-                Tables\Actions\EditAction::make()
+            ->recordActions([
+                EditAction::make()
                     ->url(fn($record) => SigEventResource::getUrl("edit", ['record' => $record])),
             ])
             ->recordAction("view")
             ->recordUrl(null);
     }
-
 }

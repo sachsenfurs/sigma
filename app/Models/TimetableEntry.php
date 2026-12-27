@@ -19,7 +19,6 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 #[ObservedBy(TimetableEntryObserver::class)]
@@ -82,7 +81,7 @@ class TimetableEntry extends Model
      * (Conbook-Export) filter events without same start and end date, which indicates announcements ("Reg Opening" for example)
      */
     public function scopeNoAnnouncements($query) {
-        return $query->where(DB::raw("TIMESTAMPDIFF(SECOND, start, end)"), "!=", "0");
+        return $query->whereColumn('start', '!=', 'end');
     }
 
     public function sigEvent(): BelongsTo {
@@ -134,7 +133,7 @@ class TimetableEntry extends Model
         return $this->updated_at->isAfter($this->created_at);
     }
 
-    public function maxUserRegsExeeded(User $user=null): bool {
+    public function maxUserRegsExeeded(?User $user=null): bool {
         if ($this->sigEvent->max_regs_per_day == 0 || $this->sigEvent->max_regs_per_day == null) {
             return false;
         }

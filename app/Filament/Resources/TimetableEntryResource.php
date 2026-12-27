@@ -11,14 +11,21 @@ use App\Models\SigFavorite;
 use App\Models\SigLocation;
 use App\Models\TimetableEntry;
 use App\Settings\AppSettings;
+use Filament\Actions\Action;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteBulkAction;
+use Filament\Actions\EditAction;
+use Filament\Actions\ViewAction;
 use Filament\Forms;
-use Filament\Forms\Form;
-use Filament\Infolists\Components\Actions\Action;
 use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\TextEntry;
-use Filament\Pages\SubNavigationPosition;
+use Filament\Pages\Enums\SubNavigationPosition;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Component;
+use Filament\Schemas\Components\Fieldset;
+use Filament\Schemas\Schema;
 use Filament\Support\Colors\Color;
+use Filament\Support\Enums\TextSize;
 use Filament\Tables;
 use Filament\Tables\Grouping\Group;
 use Filament\Tables\Table;
@@ -32,11 +39,11 @@ class TimetableEntryResource extends Resource
 {
     use HasActiveIcon;
     protected static ?string $model = TimetableEntry::class;
-    protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
+    protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-rectangle-stack';
     protected static ?string $cluster = SigPlanning::class;
     protected static ?int $navigationSort = 10;
 
-    protected static SubNavigationPosition $subNavigationPosition = SubNavigationPosition::Top;
+    protected static ?SubNavigationPosition $subNavigationPosition = SubNavigationPosition::Top;
 
     public static function getLabel(): ?string {
         return __('Event Schedule');
@@ -46,9 +53,9 @@ class TimetableEntryResource extends Resource
         return __('Event Schedule');
     }
 
-    public static function form(Form $form): Form {
-        return $form
-            ->schema(self::getSchema());
+    public static function form(Schema $schema): Schema {
+        return $schema
+            ->components(self::getSchema());
     }
 
     public static function getSchema(): array {
@@ -57,14 +64,14 @@ class TimetableEntryResource extends Resource
             self::getSigLocationField(),
             self::getSigStartField(),
             self::getSigEndField(),
-            Forms\Components\Fieldset::make("Event Settings")
+            Fieldset::make("Event Settings")
                 ->schema([
                     self::getSigNewField(),
                     self::getSigHideField(),
                     self::getSigCancelledField(),
                 ])
                 ->columns(3),
-            Forms\Components\Fieldset::make("Communication Settings")
+            Fieldset::make("Communication Settings")
                 ->translateLabel()
                 ->schema([
                     self::getSendUpdateField(),
@@ -96,9 +103,9 @@ class TimetableEntryResource extends Resource
                 self::getLocationFilter(),
                 self::getDepartmentFilter(),
             ])
-            ->actions([
-                Tables\Actions\ViewAction::make("requirements")
-                    ->infolist([
+            ->recordActions([
+                ViewAction::make("requirements")
+                    ->schema([
                         TextEntry::make("sigEvent.name_localized")
                             ->inlineLabel()
                             ->label(__("Event Name"))
@@ -109,7 +116,7 @@ class TimetableEntryResource extends Resource
                             ->markdown()
                             ->listWithLineBreaks()
                             ->limit(500)
-                            ->size(TextEntry\TextEntrySize::ExtraSmall)
+                            ->size(TextSize::ExtraSmall)
                             ->color('gray')
                             ->formatStateUsing(fn($state) => new HtmlString(nl2br(e($state))))
                             ->translateLabel(),
@@ -141,15 +148,15 @@ class TimetableEntryResource extends Resource
                             ])
                     ])
                     ->modal(),
-                Tables\Actions\EditAction::make()
+                EditAction::make()
                     ->using(Pages\EditTimetableEntry::getEditAction())
                     ->url(null),
             ])
             ->recordUrl(null)
             ->recordAction("requirements")
-            ->bulkActions([
-                Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make(),
+            ->toolbarActions([
+                BulkActionGroup::make([
+                    DeleteBulkAction::make(),
                 ]),
             ])
             ->recordClasses(fn(TimetableEntry $record) => $record->end->isPast() ? "bg-gray-800 text-gray-500" : "");
@@ -243,8 +250,8 @@ class TimetableEntryResource extends Resource
                 ->toggleable(isToggledHiddenByDefault: true)
                 ->sortable()
                 ->action(
-                    Tables\Actions\ViewAction::make()
-                        ->infolist([
+                    ViewAction::make()
+                        ->schema([
                             RepeatableEntry::make("favorites")
                                 ->schema([
                                     TextEntry::make("user")
@@ -280,7 +287,7 @@ class TimetableEntryResource extends Resource
             ->preload();
     }
 
-    public static function getSigEventField(): Forms\Components\Component {
+    public static function getSigEventField(): Component {
         return Forms\Components\Select::make('sig_event_id')
             ->label('Event')
             ->translateLabel()
@@ -295,7 +302,7 @@ class TimetableEntryResource extends Resource
             ->hintAction(
                 function($state) {
                     if(filled($state)) {
-                        return Forms\Components\Actions\Action::make("edit")
+                        return Action::make("edit")
                             ->label("Edit")
                             ->translateLabel()
                             ->url(SigEventResource::getUrl("edit", ['record' => $state]));
@@ -307,7 +314,7 @@ class TimetableEntryResource extends Resource
             ->preload();
     }
 
-    public static function getSigLocationField(): Forms\Components\Component {
+    public static function getSigLocationField(): Component {
         return Forms\Components\Select::make('sig_location_id')
             ->label('Location')
             ->translateLabel()
@@ -325,7 +332,7 @@ class TimetableEntryResource extends Resource
             ->preload();
     }
 
-    public static function getSigStartField(): Forms\Components\Component {
+    public static function getSigStartField(): Component {
         return Forms\Components\DateTimePicker::make('start')
             ->label('Beginning')
             ->translateLabel()
@@ -334,7 +341,7 @@ class TimetableEntryResource extends Resource
             ->required();
     }
 
-    public static function getSigEndField(): Forms\Components\Component {
+    public static function getSigEndField(): Component {
         return Forms\Components\DateTimePicker::make('end')
             ->label('End')
             ->translateLabel()
@@ -345,7 +352,7 @@ class TimetableEntryResource extends Resource
             ->required();
     }
 
-    public static function getSigNewField(): Forms\Components\Component {
+    public static function getSigNewField(): Component {
         return Forms\Components\Toggle::make('new')
             ->label('New Event')
             ->translateLabel()
@@ -357,7 +364,7 @@ class TimetableEntryResource extends Resource
             });
     }
 
-    public static function getSigCancelledField(): Forms\Components\Component {
+    public static function getSigCancelledField(): Component {
         return Forms\Components\Toggle::make('cancelled')
             ->label('Event Cancelled')
             ->onColor("danger")
@@ -365,20 +372,20 @@ class TimetableEntryResource extends Resource
             ->translateLabel();
     }
 
-    public static function getSigHideField(): Forms\Components\Component {
+    public static function getSigHideField(): Component {
         return Forms\Components\Toggle::make('hide')
             ->label('Internal Event')
             ->translateLabel();
     }
 
-    public static function getResetUpdateField(): Forms\Components\Component {
+    public static function getResetUpdateField(): Component {
         return Forms\Components\Checkbox::make('reset_update')
             ->label('Reset \'Changed\'-flag')
             ->translateLabel()
             ->visible(fn (string $operation, ?Model $record): bool => ($record?->hasEventChanged() ?? false));
     }
 
-    public static function getSendUpdateField(): Forms\Components\Component {
+    public static function getSendUpdateField(): Component {
         return Forms\Components\Checkbox::make('send_update')
             ->label('Announce Changes')
             ->translateLabel()

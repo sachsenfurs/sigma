@@ -11,10 +11,14 @@ use App\Models\NotificationRoute;
 use App\Models\Post\PostChannel;
 use App\Models\User;
 use App\Models\UserRole;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\DeleteBulkAction;
+use Filament\Actions\EditAction;
 use Filament\Forms;
-use Filament\Forms\Form;
-use Filament\Pages\SubNavigationPosition;
+use Filament\Pages\Enums\SubNavigationPosition;
 use Filament\Resources\Resource;
+use Filament\Schemas\Schema;
 use Filament\Tables;
 use Filament\Tables\Table;
 use Illuminate\Support\Facades\Gate;
@@ -26,8 +30,8 @@ class NotificationRouteResource extends Resource
     protected static ?string $model = NotificationRoute::class;
     protected static ?string $cluster = Settings::class;
     protected static ?int $navigationSort = 1500;
-    protected static SubNavigationPosition $subNavigationPosition = SubNavigationPosition::Top;
-    protected static ?string $navigationIcon = 'heroicon-o-arrows-right-left';
+    protected static ?SubNavigationPosition $subNavigationPosition = SubNavigationPosition::Top;
+    protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-arrows-right-left';
 
     public static function getNavigationLabel(): string {
         return __("Notifications");
@@ -45,9 +49,9 @@ class NotificationRouteResource extends Resource
         return Gate::allows("notificationSettings", \Spatie\LaravelSettings\Settings::class);
     }
 
-    public static function form(Form $form): Form {
-        return $form
-            ->schema([
+    public static function form(Schema $schema): Schema {
+        return $schema
+            ->components([
                 Forms\Components\Select::make('notification')
                     ->label(__("Notification"))
                     ->required()
@@ -123,13 +127,13 @@ class NotificationRouteResource extends Resource
                     ]),
 
             ], layout: Tables\Enums\FiltersLayout::AboveContent)
-            ->actions([
-                Tables\Actions\EditAction::make(),
-                Tables\Actions\DeleteAction::make(),
+            ->recordActions([
+                EditAction::make(),
+                DeleteAction::make(),
             ])
-            ->bulkActions([
-                Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make(),
+            ->toolbarActions([
+                BulkActionGroup::make([
+                    DeleteBulkAction::make(),
                 ]),
             ]);
     }

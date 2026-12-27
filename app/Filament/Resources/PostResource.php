@@ -8,9 +8,15 @@ use App\Filament\Traits\HasActiveIcon;
 use App\Models\Post\Post;
 use App\Models\Post\PostChannel;
 use App\Models\Post\PostChannelMessage;
+use Filament\Actions\ActionGroup;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\DeleteBulkAction;
+use Filament\Actions\EditAction;
 use Filament\Forms;
-use Filament\Forms\Form;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Schema;
 use Filament\Tables;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
@@ -23,9 +29,9 @@ class PostResource extends Resource
     use HasActiveIcon;
     protected static ?string $model = Post::class;
 
-    protected static ?string $navigationIcon = 'heroicon-o-chat-bubble-bottom-center-text';
+    protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-chat-bubble-bottom-center-text';
 
-    protected static ?string $navigationGroup = "Post";
+    protected static string | \UnitEnum | null $navigationGroup = "Post";
     protected static ?int $navigationSort = 100;
 
     public static function getModelLabel(): string {
@@ -35,14 +41,14 @@ class PostResource extends Resource
         return __("posts");
     }
 
-    public static function form(Form $form): Form {
+    public static function form(Schema $schema): Schema {
         $channels = PostChannel::all();
 
-        return $form
-            ->schema([
+        return $schema
+            ->components([
                 Forms\Components\Textarea::make('text')
                     ->label("Text")
-                    ->maxLength(fn(Forms\Get $get) => $get("image") ? 1023 : 4095)
+                    ->maxLength(fn(Get $get) => $get("image") ? 1023 : 4095)
                     ->hint(__("Markdown syntax is supported where the selected channel allows it"))
                     ->helperText(__("Markdown Syntax: *bold*  _italic_  `monospace`"))
                     ->required()
@@ -50,7 +56,7 @@ class PostResource extends Resource
                     ->columnSpanFull(),
                 Forms\Components\Textarea::make('text_en')
                     ->label("Text (English)")
-                    ->maxLength(fn(Forms\Get $get) => $get("image") ? 1023 : 4095)
+                    ->maxLength(fn(Get $get) => $get("image") ? 1023 : 4095)
                     ->translateLabel()
                     ->rows(10)
                     ->hintAction(
@@ -117,16 +123,16 @@ class PostResource extends Resource
             ->filters([
                 Tables\Filters\TrashedFilter::make(),
             ])
-            ->actions([
-                Tables\Actions\ActionGroup::make([
-                    Tables\Actions\EditAction::make(),
-                    Tables\Actions\DeleteAction::make(),
+            ->recordActions([
+                ActionGroup::make([
+                    EditAction::make(),
+                    DeleteAction::make(),
                 ])
             ])
             ->defaultSort('created_at', 'DESC')
-            ->bulkActions([
-                Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make(),
+            ->toolbarActions([
+                BulkActionGroup::make([
+                    DeleteBulkAction::make(),
                 ]),
             ]);
     }

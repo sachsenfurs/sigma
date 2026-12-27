@@ -5,11 +5,11 @@ namespace App\Filament\Pages\Settings;
 use App\Filament\Clusters\Settings;
 use App\Filament\Traits\HasActiveIcon;
 use App\Settings\ChatSettings;
-use Filament\Forms\Components\Section;
 use Filament\Forms\Components\Toggle;
-use Filament\Forms\Form;
+use Filament\Pages\Enums\SubNavigationPosition;
 use Filament\Pages\SettingsPage;
-use Filament\Pages\SubNavigationPosition;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Schema;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Facades\Gate;
 
@@ -18,9 +18,9 @@ class ChatSettingsPage extends SettingsPage
     use HasActiveIcon;
     protected static string $settings = ChatSettings::class;
     protected static ?string $cluster = Settings::class;
-    protected static ?string $navigationIcon = "heroicon-o-chat-bubble-left";
+    protected static string | \BackedEnum | null $navigationIcon = "heroicon-o-chat-bubble-left";
     protected static ?string $slug = "chats";
-    protected static SubNavigationPosition $subNavigationPosition = SubNavigationPosition::Top;
+    protected static ?SubNavigationPosition $subNavigationPosition = SubNavigationPosition::Top;
     public static function getNavigationLabel(): string {
         return __("Chat Settings");
     }
@@ -32,10 +32,10 @@ class ChatSettingsPage extends SettingsPage
         return Gate::allows("chatSettings", self::$settings);
     }
 
-    public function form(Form $form): Form
+    public function form(Schema $schema): Schema
     {
-        return $form
-            ->schema([
+        return $schema
+            ->components([
                 Section::make(__("General"))
                     ->collapsible()
                     ->schema([

@@ -12,15 +12,20 @@ use App\Filament\Resources\Ddas\ArtshowItemResource\Pages;
 use App\Filament\Resources\Ddas\ArtshowItemResource\RelationManagers\ArtshowBidsRelationManager;
 use App\Models\Ddas\ArtshowItem;
 use App\Settings\ArtShowSettings;
+use Filament\Actions\BulkAction;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteBulkAction;
 use Filament\Forms;
-use Filament\Forms\Components\Actions;
-use Filament\Forms\Form;
-use Filament\Infolists\Components\Fieldset;
-use Filament\Infolists\Components\Grid;
 use Filament\Infolists\Components\ImageEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Actions;
+use Filament\Schemas\Components\Fieldset;
+use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Schema;
 use Filament\Support\Colors\Color;
+use Filament\Support\Enums\TextSize;
 use Filament\Tables;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Collection;
@@ -32,7 +37,7 @@ class ArtshowItemResource extends Resource
 {
     protected static ?string $model = ArtshowItem::class;
 
-    protected static ?string $navigationIcon = 'heroicon-o-cube';
+    protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-cube';
 
     protected static ?int $navigationSort = 210;
 
@@ -61,10 +66,10 @@ class ArtshowItemResource extends Resource
         return Cache::remember("artshow-unapproved-badge", 10, fn() => ArtshowItem::whereApproval(Approval::PENDING)->count()) ?: null;
     }
 
-    public static function form(Form $form): Form {
-        return $form
-            ->schema([
-                Forms\Components\Grid::make()
+    public static function form(Schema $schema): Schema {
+        return $schema
+            ->components([
+                Grid::make()
                     ->columns(2)
                     ->columnSpanFull()
                     ->schema([
@@ -73,7 +78,7 @@ class ArtshowItemResource extends Resource
                             ->translateLabel()
                             ->columnSpan(1)
                             ->maxLength(255),
-                        Forms\Components\Fieldset::make("")
+                        Fieldset::make("")
                             ->columnSpan(1)
                             ->schema([
                                 Forms\Components\Radio::make('approval')
@@ -90,7 +95,7 @@ class ArtshowItemResource extends Resource
                                     ->visibleOn("edit"),
                             ]),
                     ]),
-                Forms\Components\Grid::make()
+                Grid::make()
                      ->columns([
                          'lg' => 1,
                          '2xl' => 2
@@ -120,14 +125,14 @@ class ArtshowItemResource extends Resource
                     ->translateLabel()
                     ->required()
                     ->numeric()
-                    ->visible(fn(Forms\Get $get) => $get('auction'))
+                    ->visible(fn(Get $get) => $get('auction'))
                     ->default(0),
                 Forms\Components\TextInput::make('charity_percentage')
                     ->label('Charity Percentage')
                     ->translateLabel()
                     ->required()
                     ->numeric()
-                    ->visible(fn(Forms\Get $get) => $get('auction'))
+                    ->visible(fn(Get $get) => $get('auction'))
                     ->default(0),
                 Forms\Components\Textarea::make('additional_info')
                     ->label('Additional Information')
@@ -238,17 +243,17 @@ class ArtshowItemResource extends Resource
                     ->translateLabel(),
             ])
             ->filtersLayout(Tables\Enums\FiltersLayout::AboveContent)
-            ->actions([])
+            ->recordActions([])
             ->headerActions([])
-            ->bulkActions([
-                Tables\Actions\BulkActionGroup::make([
+            ->toolbarActions([
+                BulkActionGroup::make([
                     Approval::getBulkAction()
                         ->authorize("update"),
-                    Tables\Actions\DeleteBulkAction::make(),
+                    DeleteBulkAction::make(),
                 ]),
-                Tables\Actions\BulkAction::make("pickup")
+                BulkAction::make("pickup")
                     ->authorize("create")
-                    ->infolist(function(Collection $records) {
+                    ->schema(function(Collection $records) {
                         $entries = [];
                         $differentUsers = false;
                         $lastUser = null;
@@ -268,7 +273,7 @@ class ArtshowItemResource extends Resource
                                                     ->label("ID")
                                                     ->state($record->id)
                                                     ->inlineLabel()
-                                                    ->size(TextEntry\TextEntrySize::Large),
+                                                    ->size(TextSize::Large),
                                                 TextEntry::make("paid")
                                                     ->label("Paid")
                                                     ->translateLabel()
@@ -310,11 +315,11 @@ class ArtshowItemResource extends Resource
                             ->label(__("Sum"))
                             ->state($records->sum("highestBid.value"))
                             ->money(config("app.currency"))
-                            ->size(TextEntry\TextEntrySize::Large)
+                            ->size(TextSize::Large)
                             ->inlineLabel();
                         return $entries;
                     })
-                    ->action(function(Tables\Actions\BulkAction $action, Collection $records) {
+                    ->action(function(BulkAction $action, Collection $records) {
                         $records->each->update([
                             'paid' => true,
                             'sold' => true,

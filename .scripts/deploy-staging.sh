@@ -17,27 +17,22 @@ git clean -d -f .
 # Pull the latest version of the app
 git pull origin main
 
-# reset vendor dir
-rm -rf vendor
-
-# Install composer dependencies
-composer update
+# Install the dependency versions tested with this release
 composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader
 
-# Clear the old cache
+# Clear old component registrations before rebuilding routes
 php artisan clear-compiled
-
-# Recreate cache
-php artisan optimize
-php artisan icons:cache
-php artisan filament:cache-components
+php artisan filament:clear-cached-components
 
 # Compile npm assets
-npm install
+npm ci
 npm run build
 
 # Run database migrations
 php artisan migrate --force
+
+# Cache routes, views, settings, Filament components and icons
+php artisan optimize
 
 # Exit maintenance mode
 php artisan up

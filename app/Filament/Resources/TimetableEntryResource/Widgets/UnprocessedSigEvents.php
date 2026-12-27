@@ -7,12 +7,12 @@ use App\Enums\PermissionLevel;
 use App\Filament\Resources\SigEventResource;
 use App\Filament\Resources\TimetableEntryResource\Pages\CreateTimetableEntry;
 use App\Models\SigEvent;
-use Filament\Infolists\Components\Grid;
+use Filament\Actions\Action;
+use Filament\Actions\CreateAction;
+use Filament\Actions\EditAction;
+use Filament\Actions\ViewAction;
 use Filament\Infolists\Components\TextEntry;
-use Filament\Tables\Actions\Action;
-use Filament\Tables\Actions\CreateAction;
-use Filament\Tables\Actions\EditAction;
-use Filament\Tables\Actions\ViewAction;
+use Filament\Schemas\Components\Grid;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
@@ -58,7 +58,7 @@ class UnprocessedSigEvents extends TableWidget
                     ->translateLabel()
                     ->badge(),
             ])
-            ->actions([
+            ->recordActions([
                 CreateTimetableEntry::getCreateAction(CreateAction::make())
                     ->button(),
                 Action::make("edit")
@@ -78,7 +78,7 @@ class UnprocessedSigEvents extends TableWidget
                             ->url(fn(Model $record) => SigEventResource::getUrl('edit', ['record' => $record]))
                             ->outlined(),
                     ])
-                    ->infolist([
+                    ->schema([
                         Grid::make()
                             ->columns(3)
                             ->schema([
@@ -111,5 +111,4 @@ class UnprocessedSigEvents extends TableWidget
             )
             ->defaultPaginationPageOption(10);
     }
-
 }

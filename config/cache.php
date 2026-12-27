@@ -17,6 +17,17 @@ return [
 
     'default' => env('CACHE_DRIVER', 'file'),
 
+    // Cached location schedules and chat departments include their related models.
+    'serializable_classes' => [
+        Illuminate\Database\Eloquent\Collection::class,
+        Illuminate\Database\Eloquent\Relations\Pivot::class,
+        App\Models\SigEvent::class,
+        App\Models\SigHost::class,
+        App\Models\TimetableEntry::class,
+        App\Models\UserRole::class,
+        App\Models\UserRolePermission::class,
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Cache Stores

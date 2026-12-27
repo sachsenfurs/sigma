@@ -6,10 +6,14 @@ use App\Filament\Clusters\ShiftPlanning;
 use App\Filament\Resources\ShiftTypeResource\Pages;
 use App\Filament\Traits\HasActiveIcon;
 use App\Models\ShiftType;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\DeleteBulkAction;
+use Filament\Actions\EditAction;
 use Filament\Forms;
-use Filament\Forms\Form;
-use Filament\Pages\SubNavigationPosition;
+use Filament\Pages\Enums\SubNavigationPosition;
 use Filament\Resources\Resource;
+use Filament\Schemas\Schema;
 use Filament\Tables;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
@@ -19,10 +23,10 @@ use Livewire\Component;
 class ShiftTypeResource extends Resource
 {
     use HasActiveIcon;
-    protected static ?string $navigationIcon = 'heroicon-o-calendar';
+    protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-calendar';
     protected static ?string $model = ShiftType::class;
     protected static ?string $cluster = ShiftPlanning::class;
-    protected static SubNavigationPosition $subNavigationPosition = SubNavigationPosition::Top;
+    protected static ?SubNavigationPosition $subNavigationPosition = SubNavigationPosition::Top;
 
     public static function getNavigationLabel(): string {
         return __("Shift Types");
@@ -41,9 +45,9 @@ class ShiftTypeResource extends Resource
         return auth()->user()->can("updateAny", ShiftType::class);
     }
 
-    public static function form(Form $form): Form {
-        return $form
-            ->schema([
+    public static function form(Schema $schema): Schema {
+        return $schema
+            ->components([
                 Forms\Components\Select::make('user_role_id')
                     ->relationship('userRole', 'name', fn(Builder $query) => $query->whereIn("id", auth()->user()->roles->pluck("id")))
                     ->label(__("Department"))
@@ -89,13 +93,13 @@ class ShiftTypeResource extends Resource
 
             ])
             ->filtersLayout(Tables\Enums\FiltersLayout::AboveContent)
-            ->actions([
-                Tables\Actions\EditAction::make(),
-                Tables\Actions\DeleteAction::make(),
+            ->recordActions([
+                EditAction::make(),
+                DeleteAction::make(),
             ])
-            ->bulkActions([
-                Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make(),
+            ->toolbarActions([
+                BulkActionGroup::make([
+                    DeleteBulkAction::make(),
                 ]),
             ]);
     }

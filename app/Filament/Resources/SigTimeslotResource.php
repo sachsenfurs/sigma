@@ -7,12 +7,16 @@ use App\Filament\Resources\SigTimeslotResource\Pages;
 use App\Filament\Resources\SigTimeslotResource\RelationManagers;
 use App\Filament\Traits\HasActiveIcon;
 use App\Models\SigTimeslot;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteBulkAction;
+use Filament\Actions\EditAction;
+use Filament\Actions\ViewAction;
 use Filament\Forms;
-use Filament\Forms\Form;
 use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\TextEntry;
-use Filament\Pages\SubNavigationPosition;
+use Filament\Pages\Enums\SubNavigationPosition;
 use Filament\Resources\Resource;
+use Filament\Schemas\Schema;
 use Filament\Support\Colors\Color;
 use Filament\Tables;
 use Filament\Tables\Table;
@@ -26,9 +30,9 @@ class SigTimeslotResource extends Resource
     use HasActiveIcon;
     protected static ?string $model = SigTimeslot::class;
     protected static ?string $cluster = SigManagement::class;
-    protected static ?string $navigationIcon = 'heroicon-o-clock';
+    protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-clock';
     protected static ?int $navigationSort = 10;
-    protected static SubNavigationPosition $subNavigationPosition = SubNavigationPosition::Top;
+    protected static ?SubNavigationPosition $subNavigationPosition = SubNavigationPosition::Top;
 
     public static function getModelLabel(): string {
         return __("Time Slot");
@@ -38,9 +42,9 @@ class SigTimeslotResource extends Resource
         return __("Time Slots");
     }
 
-    public static function form(Form $form): Form {
-        return $form
-            ->schema([
+    public static function form(Schema $schema): Schema {
+        return $schema
+            ->components([
                 Forms\Components\Textarea::make('description')
                     ->columnSpanFull(),
                 Forms\Components\Textarea::make('notes')
@@ -82,9 +86,9 @@ class SigTimeslotResource extends Resource
                     ->listWithLineBreaks()
                     ->limitList()
                     ->action(
-                        Tables\Actions\ViewAction::make("attendee_list")
+                        ViewAction::make("attendee_list")
                             ->recordTitle(__("Attendees"))
-                            ->infolist([
+                            ->schema([
                                 RepeatableEntry::make("sigAttendees")
                                     ->label("")
                                     ->schema([
@@ -152,13 +156,13 @@ class SigTimeslotResource extends Resource
                     ->translateLabel(),
             ])
             ->defaultSort("slot_start")
-            ->actions([
-                Tables\Actions\ViewAction::make(),
-                Tables\Actions\EditAction::make(),
+            ->recordActions([
+                ViewAction::make(),
+                EditAction::make(),
             ])
-            ->bulkActions([
-                Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make(),
+            ->toolbarActions([
+                BulkActionGroup::make([
+                    DeleteBulkAction::make(),
                 ]),
             ]);
     }

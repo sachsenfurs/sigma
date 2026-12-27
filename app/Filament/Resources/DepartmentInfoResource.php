@@ -7,11 +7,18 @@ use App\Filament\Traits\HasActiveIcon;
 use App\Models\DepartmentInfo;
 use App\Models\SigEvent;
 use App\Models\UserRole;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\DeleteBulkAction;
+use Filament\Actions\EditAction;
+use Filament\Actions\ViewAction;
 use Filament\Forms;
-use Filament\Forms\Form;
 use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Component;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Schema;
 use Filament\Support\Colors\Color;
 use Filament\Tables;
 use Filament\Tables\Grouping\Group;
@@ -27,9 +34,9 @@ class DepartmentInfoResource extends Resource
     use HasActiveIcon;
     protected static ?string $model = DepartmentInfo::class;
 
-    protected static ?string $navigationIcon = 'heroicon-o-archive-box';
+    protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-archive-box';
 
-    protected static ?string $navigationGroup = 'SIG';
+    protected static string | \UnitEnum | null $navigationGroup = 'SIG';
 
     protected static ?int $navigationSort = 20;
 
@@ -41,9 +48,9 @@ class DepartmentInfoResource extends Resource
         return __('SIG Requirements');
     }
 
-    public static function form(Form $form): Form {
-        return $form
-            ->schema([
+    public static function form(Schema $schema): Schema {
+        return $schema
+            ->components([
                 self::getSigInfoFiled(),
                 self::getSIGField(),
                 self::getUserRoleField(),
@@ -73,12 +80,12 @@ class DepartmentInfoResource extends Resource
                         . " | " . $record->sigEvent->timetableEntries->find($record->tid)?->sigLocation->name_localized ?? "";
                     })
             )
-            ->actions([
-                Tables\Actions\ViewAction::make()
+            ->recordActions([
+                ViewAction::make()
                     ->label(false)
                     ->icon(false)
                     ->modalHeading(__('Requirements to Department'))
-                    ->infolist([
+                    ->schema([
                         TextEntry::make('sigEvent.name')
                             ->label('SIG')
                             ->inlineLabel(),
@@ -113,15 +120,15 @@ class DepartmentInfoResource extends Resource
 
                             ]),
                     ]),
-                Tables\Actions\EditAction::make()
+                EditAction::make()
                     ->label("Edit SIG")
                     ->translateLabel()
                     ->color(Color::Gray)
                     ->url(fn(Model $record) => SigEventResource::getUrl("edit", ['record' => $record->sigEvent])),
-                Tables\Actions\EditAction::make()
+                EditAction::make()
                     ->modal()
                     ->url(null),
-                Tables\Actions\DeleteAction::make(),
+                DeleteAction::make(),
             ])
             ->recordUrl(null)
             ->filtersLayout(Tables\Enums\FiltersLayout::AboveContent)
@@ -140,9 +147,9 @@ class DepartmentInfoResource extends Resource
                     ->default(),
             ])
             ->persistFiltersInSession()
-            ->bulkActions([
-                Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make(),
+            ->toolbarActions([
+                BulkActionGroup::make([
+                    DeleteBulkAction::make(),
                 ]),
             ]);
     }
@@ -176,7 +183,7 @@ class DepartmentInfoResource extends Resource
         ];
     }
 
-    private static function getSIGField(): Forms\Components\Component {
+    private static function getSIGField(): Component {
         return
             Forms\Components\Select::make('sig_event_id')
                 ->label('Assigned SIG')
@@ -187,14 +194,14 @@ class DepartmentInfoResource extends Resource
                 ->required();
     }
 
-    private static function getUserRoleField(): Forms\Components\Component {
+    private static function getUserRoleField(): Component {
         return
             Forms\Components\Select::make('user_role_id')
                 ->label('Department')
                 ->translateLabel()
                 ->options(UserRole::all()->pluck('name_localized', 'id'))
                 ->searchable()
-                ->unique(ignoreRecord: true, modifyRuleUsing: function(Unique $rule, Forms\Get $get) {
+                ->unique(ignoreRecord: true, modifyRuleUsing: function(Unique $rule, Get $get) {
                     return $rule->where(function(Builder $query) use($get) {
                        return $query->where("sig_event_id", $get('sig_event_id'))
                            ->where("user_role_id", $get('user_role_id'));
@@ -203,7 +210,7 @@ class DepartmentInfoResource extends Resource
                 ->required();
     }
 
-    private static function getAdditionalInfoField(): Forms\Components\Component {
+    private static function getAdditionalInfoField(): Component {
         return
             Forms\Components\Textarea::make('additional_info')
                 ->label('Requirements to Department')
@@ -216,6 +223,6 @@ class DepartmentInfoResource extends Resource
     private static function getSigInfoFiled() {
         return Forms\Components\Placeholder::make("additional_info")
             ->columnSpanFull()
-            ->content(fn(Forms\Get $get) => new HtmlString(nl2br(e(SigEvent::find($get("sig_event_id"))?->additional_info))));
+            ->content(fn(Get $get) => new HtmlString(nl2br(e(SigEvent::find($get("sig_event_id"))?->additional_info))));
     }
 }

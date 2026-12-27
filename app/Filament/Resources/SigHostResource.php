@@ -7,10 +7,15 @@ use App\Filament\Resources\SigHostResource\Pages;
 use App\Filament\Resources\SigHostResource\RelationManagers;
 use App\Filament\Traits\HasActiveIcon;
 use App\Models\SigHost;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteBulkAction;
+use Filament\Actions\EditAction;
 use Filament\Forms;
-use Filament\Forms\Form;
-use Filament\Pages\SubNavigationPosition;
+use Filament\Pages\Enums\SubNavigationPosition;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Component;
+use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Schema;
 use Filament\Tables;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
@@ -20,19 +25,19 @@ class SigHostResource extends Resource
 {
     use HasActiveIcon;
     protected static ?string $model = SigHost::class;
-    protected static ?string $navigationIcon = 'heroicon-o-users';
+    protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-users';
     protected static ?string $cluster = SigManagement::class;
     protected static ?int $navigationSort = 20;
-    protected static SubNavigationPosition $subNavigationPosition = SubNavigationPosition::Top;
+    protected static ?SubNavigationPosition $subNavigationPosition = SubNavigationPosition::Top;
 
     public static function getPluralLabel(): ?string {
         return __('Hosts');
     }
 
-    public static function form(Form $form): Form {
-        return $form
-            ->schema([
-                Forms\Components\Grid::make()
+    public static function form(Schema $schema): Schema {
+        return $schema
+            ->components([
+                Grid::make()
                     ->columns(4)
                     ->schema([
                         self::getNameField()
@@ -54,12 +59,12 @@ class SigHostResource extends Resource
             ->filters([
                 //
             ])
-            ->actions([
-                Tables\Actions\EditAction::make(),
+            ->recordActions([
+                EditAction::make(),
             ])
-            ->bulkActions([
-                Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make(),
+            ->toolbarActions([
+                BulkActionGroup::make([
+                    DeleteBulkAction::make(),
                 ]),
             ]);
     }
@@ -106,7 +111,7 @@ class SigHostResource extends Resource
         ];
     }
 
-    private static function getNameField(): Forms\Components\Component {
+    private static function getNameField(): Component {
         return
             Forms\Components\TextInput::make('name')
                 ->label('Name')
@@ -114,7 +119,7 @@ class SigHostResource extends Resource
                 ->required()->maxLength(255);
     }
 
-    private static function getRegIdField(): Forms\Components\Component {
+    private static function getRegIdField(): Component {
         return
             Forms\Components\TextInput::make('reg_id')
                 ->label('Reg Number')
@@ -122,7 +127,7 @@ class SigHostResource extends Resource
                 ->numeric();
     }
 
-    private static function getDescriptionField(): Forms\Components\Component {
+    private static function getDescriptionField(): Component {
         return
             Forms\Components\Textarea::make('description')
                 ->label('Description')
@@ -131,7 +136,7 @@ class SigHostResource extends Resource
                 ->maxLength(65535);
     }
 
-    private static function getDescriptionEnField(): Forms\Components\Component {
+    private static function getDescriptionEnField(): Component {
         return
             Forms\Components\Textarea::make('description_en')
                 ->label('Description (English)')
@@ -140,14 +145,14 @@ class SigHostResource extends Resource
                 ->maxLength(65535);
     }
 
-    private static function getHideField(): Forms\Components\Component {
+    private static function getHideField(): Component {
         return
             Forms\Components\Toggle::make('hide')
                 ->label('Hide name on schedule')
                 ->inline(false)
                 ->translateLabel();
     }
-    private static function getColorField(): Forms\Components\Component {
+    private static function getColorField(): Component {
         return
             Forms\Components\ColorPicker::make('color')
                 ->label('Color in Schedule')

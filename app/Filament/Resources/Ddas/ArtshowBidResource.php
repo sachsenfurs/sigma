@@ -7,11 +7,14 @@ use App\Filament\Resources\Ddas\ArtshowBidResource\Pages;
 use App\Models\Ddas\ArtshowBid;
 use App\Models\Ddas\ArtshowItem;
 use App\Settings\ArtShowSettings;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteBulkAction;
+use Filament\Actions\EditAction;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
-use Filament\Forms\Form;
-use Filament\Forms\Get;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Schema;
 use Filament\Tables;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
@@ -20,7 +23,7 @@ class ArtshowBidResource extends Resource
 {
     protected static ?string $model = ArtshowBid::class;
 
-    protected static ?string $navigationIcon = 'heroicon-o-currency-euro';
+    protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-currency-euro';
 
     protected static ?int $navigationSort = 220;
 
@@ -42,9 +45,9 @@ class ArtshowBidResource extends Resource
         return parent::canAccess() AND app(ArtShowSettings::class)->enabled;
     }
 
-    public static function form(Form $form): Form {
-        return $form
-            ->schema([
+    public static function form(Schema $schema): Schema {
+        return $schema
+            ->components([
                 Select::make("artshow_item_id")
                     ->label("Art Show Item")
                     ->translateLabel()
@@ -110,12 +113,12 @@ class ArtshowBidResource extends Resource
             ->filters([
                 //
             ])
-            ->actions([
-                Tables\Actions\EditAction::make(),
+            ->recordActions([
+                EditAction::make(),
             ])
-            ->bulkActions([
-                Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make(),
+            ->toolbarActions([
+                BulkActionGroup::make([
+                    DeleteBulkAction::make(),
                 ]),
             ]);
     }

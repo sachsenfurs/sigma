@@ -3,8 +3,11 @@
 namespace App\Filament\Resources\SigEventResource\RelationManagers;
 
 use App\Filament\Resources\SigFormResource;
-use Filament\Forms\Form;
+use Filament\Actions\AttachAction;
+use Filament\Actions\DetachAction;
+use Filament\Actions\EditAction;
 use Filament\Resources\RelationManagers\RelationManager;
+use Filament\Schemas\Schema;
 use Filament\Tables;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
@@ -17,8 +20,8 @@ class SigFormsRelationManager extends RelationManager
         return $ownerRecord->forms()->count() ?: null;
     }
 
-    public function form(Form $form): Form {
-        return $form;
+    public function form(Schema $schema): Schema {
+        return $schema;
     }
 
     protected static ?string $modelLabel = "Form";
@@ -35,14 +38,14 @@ class SigFormsRelationManager extends RelationManager
                 Tables\Columns\TextColumn::make('name_localized'),
             ])
             ->headerActions([
-                Tables\Actions\AttachAction::make()
+                AttachAction::make()
                     ->preloadRecordSelect()
                     ->recordSelectSearchColumns(['name', 'name_en']),
             ])
-            ->actions([
-                Tables\Actions\EditAction::make()
+            ->recordActions([
+                EditAction::make()
                     ->url(fn($record) => SigFormResource::getUrl('edit', ['record' => $record])),
-                Tables\Actions\DetachAction::make()
+                DetachAction::make()
                     ->recordTitleAttribute("name_localized"),
             ])
             ->recordUrl(null);

@@ -49,7 +49,7 @@ class ManagePosts extends ManageRecords
                         $action->halt();
                     }
                 })
-                ->mutateFormDataUsing(function (array $data): array {
+                ->mutateDataUsing(function (array $data): array {
                     // resize image
                    if(isset($data['image'])) {
                        $path    = Storage::disk("public")->path($data['image']);
@@ -64,5 +64,4 @@ class ManagePosts extends ManageRecords
             ,
         ];
     }
-
 }

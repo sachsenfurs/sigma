@@ -43,16 +43,17 @@ class SigEvent extends Model
 
     public static function applyPrivateScope(): \Closure {
         return function($query) {
-            $query
-                ->whereNull('private_group_ids')
-                ->orWhere('private_group_ids', '[]')
-                ->orWhereJsonOverlaps('private_group_ids', auth()->user()?->roles?->pluck("id") ?? [])
-            ;
+            $query->whereNull('private_group_ids')
+                ->orWhere('private_group_ids', '[]');
+
+            foreach (auth()->user()?->roles->modelKeys() ?? [] as $roleId) {
+                $query->orWhereJsonContains('private_group_ids', $roleId);
+            }
         };
     }
 
     public function scopeUnprocessed(Builder $query) {
-        $query->where("approval", Approval::APPROVED->value)->withCount("timetableEntries")->having("timetable_entries_count", 0);
+        $query->where('approval', Approval::APPROVED->value)->doesntHave('timetableEntries');
     }
 
     public function scopePublic($query) {

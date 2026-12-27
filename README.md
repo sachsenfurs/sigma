@@ -8,7 +8,7 @@ Conference planning software for furry conventions
 > [!NOTE]
 > If you experience any issues or want to give some feedback feel free to [open a new issue](https://github.com/sachsenfurs/sigma/issues/new)
 
-This project uses Laravel, Livewire, Bootstrap, Vue, Alpine.js and filamentphp
+This project uses Laravel 13, Livewire 4, Filament 5, Bootstrap, Vue and Alpine.js.
 
 Convention & Event Management System for the [EAST Convention](https://www.sachsenfurs.de/east) featuring:
 - Manage SIGs/Panels/Events/Hosts/Locations
@@ -21,22 +21,27 @@ Convention & Event Management System for the [EAST Convention](https://www.sachs
 # Installation
 
 ## System requirements
-- PHP Version: see `composer.json`
-- PHP Extensions: see [Laravel documentation](https://laravel.com/docs/deployment#server-requirements)
+- PHP 8.4.1 or later in the PHP 8 series, tested with PHP 8.6.1
+- Composer 2 and the [Laravel 13 PHP extensions](https://laravel.com/docs/13.x/deployment#server-requirements), plus GD, Intl, ZIP and PDO MySQL
+- Node.js 22.12+ with npm for the frontend build, tested with Node.js 24
 
 ## Local installation
 1. Clone git repository
 2. Copy file `.env.example` to `.env`
 3. Add your local database credentials
-4. Run command `composer install` and `npm run build` (or `npm run dev` to listen for any changes)
+4. Run `composer install`, `npm ci` and `npm run build` (or `npm run dev` during development)
 5. Generate app key with this command `php artisan key:generate`
 6. (Optional) Test connection with `php artisan db`, when successful, exit with typing `exit`
 7. Create tables in database `php artisan migrate`
 8. (Optional) Fill with testing data `php artisan db:seed` or if you want to refresh the whole database `php artisan migrate:fresh --seed`
 9. run local webserver with `php artisan serve` [`--port=80`]
 
+## Tests
+Run `php artisan test` with PDO SQLite enabled. The default test database is in memory. To use MariaDB, set the database environment variables to point to a dedicated test database. The test suite rebuilds its tables.
+
 ## Production
-- Deploy the application and install dependencies
+- Install the locked dependencies with `composer install --no-dev --optimize-autoloader` and `npm ci`.
+- Run `npm run build`, `php artisan migrate --force` and `php artisan optimize`.
 - To quickly create the initial data run the ` php artisan db:seed ProductionSeeder`
 
 # FAQ
@@ -50,11 +55,11 @@ If you need to extend the features of, lets say, filament-fullcalendar, create a
             "type": "package",
             "package": {
                 "name": "saade/filament-fullcalendar",
-                "version": "3.1.3",
+                "version": "4.0.1",
                 "source": {
                     "url": "https://github.com/URL-TO-YOUR-REPO OR local file path (absolute)",
                     "type": "git",
-                    "reference": "3.x"
+                    "reference": "4.x"
                 },
                 "autoload": {
                     "psr-4": {

@@ -6,13 +6,13 @@ use App\Models\Post\Post;
 use App\Models\Post\PostChannel;
 use App\Models\Post\PostChannelMessage;
 use Illuminate\Support\Facades\Storage;
-use Telegram\Bot\Exceptions\TelegramOtherException;
-use Telegram\Bot\Exceptions\TelegramResponseException;
-use Telegram\Bot\FileUpload\InputFile;
-use Telegram\Bot\Laravel\Facades\Telegram;
+use NotificationChannels\Telegram\Exceptions\CouldNotSendNotification;
+use NotificationChannels\Telegram\Telegram;
 
 class TelegramPostChannel implements PostChannelImplementation
 {
+    public function __construct(private readonly Telegram $telegram) {}
+
     public function send(PostChannel $channel, Post $post): void {
         if($messageId = $this->sendPost($channel, $post)) {
             $post->channels()->attach([
@@ -33,21 +33,21 @@ class TelegramPostChannel implements PostChannelImplementation
     public function update(PostChannelMessage $message): void {
         try {
             if($message->post->image) {
-                Telegram::editMessageCaption([
+                $this->telegram->editMessageCaption([
                     'chat_id' => $message->postChannel->channel_identifier,
                     'message_id' => $message->message_id,
                     'caption' => $message->post->getTranslatedText($message->postChannel->language),
                     'parse_mode' => Post::$parseMode,
                 ]);
             } else {
-                Telegram::editMessageText([
+                $this->telegram->editMessageText([
                     'chat_id' => $message->postChannel->channel_identifier,
                     'message_id' => $message->message_id,
                     'parse_mode' => Post::$parseMode,
                     'text' => $message->post->getTranslatedText($message->postChannel->language),
                 ]);
             }
-        } catch(TelegramOtherException|TelegramResponseException $e) {
+        } catch(CouldNotSendNotification $e) {
             // Message not found or no longer editable.
             report($e);
         }
@@ -55,11 +55,11 @@ class TelegramPostChannel implements PostChannelImplementation
 
     public function delete(PostChannelMessage $message): void {
         try {
-            Telegram::deleteMessage([
+            $this->telegram->deleteMessage([
                 'chat_id' => $message->postChannel->channel_identifier,
                 'message_id' => $message->message_id,
             ]);
-        } catch(TelegramResponseException $e) {
+        } catch(CouldNotSendNotification $e) {
             // Message was already deleted or is no longer reachable.
             report($e);
         }
@@ -74,20 +74,26 @@ class TelegramPostChannel implements PostChannelImplementation
         }
 
         if($post->image) {
-            $response = Telegram::sendPhoto([
+            $response = $this->telegram->sendFile([
                 'chat_id' => $targetChatId,
-                'photo' => InputFile::create(Storage::disk("public")->path($post->image)),
+                'photo' => [
+                    'name' => 'photo',
+                    'contents' => Storage::disk('public')->readStream($post->image),
+                    'filename' => basename($post->image),
+                ],
                 'caption' => $text,
                 'parse_mode' => Post::$parseMode
-            ]);
+            ], 'photo', multipart: true);
         } else {
-            $response = Telegram::sendMessage([
+            $response = $this->telegram->sendMessage([
                 'chat_id' => $targetChatId,
                 'text' => $text,
                 'parse_mode' => Post::$parseMode
             ]);
         }
 
-        return $response->isError() ? false : (string) $response->getMessageId();
+        $result = Telegram::decodeResponse($response);
+
+        return isset($result['result']['message_id']) ? (string) $result['result']['message_id'] : false;
     }
 }
