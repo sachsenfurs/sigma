@@ -34,6 +34,7 @@ class AdminPanelProvider extends PanelProvider
 
         Table::configureUsing(fn (Table $table) => $table
             ->defaultPaginationPageOption(25)
+            ->paginationPageOptions([5, 10, 25, 50, 100])
             ->defaultDateTimeDisplayFormat($dateTimeFormat)
             ->defaultDateDisplayFormat($dateFormat)
             ->defaultCurrency(config('app.currency'))
@@ -49,7 +50,7 @@ class AdminPanelProvider extends PanelProvider
             ->plugin(FilamentSigCalendarProvider::plugin())
             ->path('admin')
             ->colors([
-                'primary' => Color::hex("#d47f2f"),
+                'primary' => Color::generateV3Palette("#d47f2f"),
             ])
             ->brandLogo(app(AppSettings::class)->logoUrl())
             ->favicon(asset('images/favicon.png'))

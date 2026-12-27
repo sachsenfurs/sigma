@@ -2,18 +2,19 @@
 
 namespace App\Filament\Pages\Settings;
 
-use App\Filament\Clusters\Settings;
+use BackedEnum;
+use Filament\Pages\Enums\SubNavigationPosition;
+use Filament\Schemas\Schema;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Fieldset;
+use App\Filament\Clusters\Settings\SettingsCluster;
 use App\Filament\Traits\HasActiveIcon;
 use App\Settings\ArtShowSettings;
 use Carbon\Carbon;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
-use Filament\Pages\Enums\SubNavigationPosition;
 use Filament\Pages\SettingsPage;
-use Filament\Schemas\Components\Fieldset;
-use Filament\Schemas\Components\Section;
-use Filament\Schemas\Schema;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Facades\Gate;
 
@@ -21,8 +22,8 @@ class ArtShowSettingsPage extends SettingsPage
 {
     use HasActiveIcon;
     protected static string $settings = ArtShowSettings::class;
-    protected static ?string $cluster = Settings::class;
-    protected static string | \BackedEnum | null $navigationIcon = "heroicon-o-paint-brush";
+    protected static ?string $cluster = SettingsCluster::class;
+    protected static string | BackedEnum | null $navigationIcon = "heroicon-o-paint-brush";
     protected static ?string $slug = "artshow";
     protected static ?SubNavigationPosition $subNavigationPosition = SubNavigationPosition::Top;
     public static function getNavigationLabel(): string {
@@ -42,12 +43,14 @@ class ArtShowSettingsPage extends SettingsPage
             ->components([
                 Section::make(__("General"))
                     ->collapsible()
+                    ->columnSpanFull()
                     ->schema([
                         Toggle::make("enabled")
                             ->label("Enabled")
                             ->translateLabel(),
                         Fieldset::make("Art Show Items Signup")
                             ->translateLabel()
+                            ->columnSpanFull()
                             ->columns(3)
                             ->schema([
                                 DateTimePicker::make("item_deadline")
@@ -77,6 +80,7 @@ class ArtShowSettingsPage extends SettingsPage
                             ]),
                         Fieldset::make("Bids")
                                 ->translateLabel()
+                                ->columnSpanFull()
                                 ->schema([
                                     DateTimePicker::make("bid_start_date")
                                         ->label("Bidding enabled from")

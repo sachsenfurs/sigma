@@ -70,9 +70,11 @@ class Reminder extends Model
      *      \App\Observers\SigTimeslotObserver::updated
      */
     public static function updateSendTime(Model $remindable): void {
-        $time = self::getRelevantTimestamp($remindable);
+        $time = self::getRelevantTimestamp($remindable)->toDateTimeString();
         $remindable->reminders()->rawUpdate([
-            'send_at' => DB::raw("DATE_ADD('{$time}' , INTERVAL -`offset_minutes` MINUTE)"),
+            'send_at' => $remindable->getConnection()->getDriverName() === 'sqlite'
+                ? DB::raw("datetime('{$time}', -offset_minutes || ' minutes')")
+                : DB::raw("DATE_SUB('{$time}', INTERVAL offset_minutes MINUTE)"),
         ]);
     }
 }

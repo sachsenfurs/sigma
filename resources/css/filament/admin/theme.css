@@ -1,14 +1,20 @@
 @import '../../../../vendor/filament/filament/resources/css/theme.css';
 @import '../../../../vendor/guava/calendar/resources/css/theme.css';
+@import '../../../../vendor/saade/filament-fullcalendar/resources/css/filament-fullcalendar.css';
 
-@source '../../../../app/Filament/**/*.php';
-@source '../../../views/filament/**/*.blade.php';
-@source '../../../views/vendor/filament-fullcalendar/**/*.blade.php';
+@source '../../../../app/Filament/**/*';
+@source '../../../../app/**/*.php';
+@source '../../../../resources/views/filament/**/*';
+@source '../../../../resources/views/vendor/filament-fullcalendar/**/*';
+@source '../../../../vendor/filament/**/*.blade.php';
+@source '../../../../vendor/filament/**/*.php';
 @source '../../../../vendor/guava/calendar/resources/**/*';
+@source '../../../../vendor/saade/filament-fullcalendar/resources/views/**/*.blade.php';
+@source '../../../../vendor/saade/filament-fullcalendar/**/*.php';
 
 /* Table styling for filament panel */
-.fi-ta-table .fi-ta-cell > div {
-    @apply py-1.5;
+.fi-ta-table .fi-ta-cell {
+    @apply py-1;
 }
 
 .fi-ta-image {
@@ -22,6 +28,11 @@
 .fi-ta-table .fi-ta-icon {
     @apply py-0;
 }
+
+html.dark .filament-fullcalendar {
+    --fc-page-bg-color: var(--color-gray-900);
+}
+
 .fc-col-header-cell-cushion {
     word-wrap: anywhere;
 }
@@ -30,6 +41,7 @@
     border-top: 2px solid #752a2a;
 }
 
+/* guava calendar styles */
 .ec-time[datetime$="T00:00:00"]::after {
     content: '';
     width: 100vw;
@@ -38,6 +50,19 @@
     height: 100%;
     margin-top: 1px;
     margin-left: 5px;
+}
+
+/**
+    guava calendar dark mode workaround
+    https://github.com/GuavaCZ/calendar/issues/145
+ */
+.dark .ec {
+    --lightningcss-light: ;
+    --lightningcss-dark: initial;
+    color-scheme: dark;
+    --ec-bg-color: oklch(20.5% 0 0);
+    --ec-border-color: oklch(37.1% 0 0);
+    --ec-text-color: #f9fafb;
 }
 
 /*

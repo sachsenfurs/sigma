@@ -23,7 +23,7 @@
                         @endif
                         @can("update", $e)
                             <span class="small">
-                                <a href="{{ \App\Filament\Resources\TimetableEntryResource::getUrl('edit', ['record' => $e]) }}">
+                                <a href="{{ \App\Filament\Resources\TimetableEntries\TimetableEntryResource::getUrl('edit', ['record' => $e]) }}">
                                     <i class="bi bi-pencil"></i>
                                 </a>
                             </span>

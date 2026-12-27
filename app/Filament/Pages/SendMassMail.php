@@ -5,7 +5,7 @@ namespace App\Filament\Pages;
 use App\Enums\MessageRecipient;
 use App\Enums\Permission;
 use App\Enums\PermissionLevel;
-use App\Filament\Clusters\MessageCluster;
+use App\Filament\Clusters\MessageCluster\MessageCluster;
 use App\Filament\Traits\HasActiveIcon;
 use App\Models\User;
 use App\Notifications\Messages\MessageNotification;
@@ -26,7 +26,7 @@ class SendMassMail extends Page
 
     public ?array $data = [];
 
-    protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-envelope';
+    protected static string | \BackedEnum | null $navigationIcon = \Filament\Support\Icons\Heroicon::OutlinedEnvelope;
 
     protected string $view = 'filament.pages.send-mass-mail';
 

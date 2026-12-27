@@ -3,6 +3,8 @@
 namespace Tests\Feature;
 
 use App\Models\Post\Post;
+use App\Notifications\Messages\MessageNotification;
+use App\Settings\AppSettings;
 use App\Models\Post\PostChannel;
 use GuzzleHttp\Client;
 use GuzzleHttp\Handler\MockHandler;
@@ -15,6 +17,21 @@ use Tests\TestCase;
 class TelegramPostChannelTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_telegram_notifications_require_both_a_bot_and_a_telegram_destination(): void
+    {
+        $notification = new MessageNotification('News', 'Example');
+        $channel = new PostChannel(['channel_identifier' => '@news']);
+        $settings = app(AppSettings::class);
+        $settings->telegram_bot_token = null;
+        $this->assertSame([], $notification->via($channel));
+
+        $settings->telegram_bot_token = 'example';
+        $this->assertSame(['telegram'], $notification->via($channel));
+        $channel->implementation = 'barq';
+        $this->assertSame([], $notification->via($channel));
+        $this->assertSame([], $notification->via(new PostChannel()));
+    }
 
     public function test_text_posts_keep_the_message_id_for_edits_and_deletion(): void
     {

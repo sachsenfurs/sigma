@@ -2,18 +2,23 @@
 
 namespace App\Filament\Pages\Settings;
 
-use App\Filament\Clusters\Settings;
+use BackedEnum;
+use Filament\Infolists\Components\TextEntry;
+use Filament\Pages\Enums\SubNavigationPosition;
+use Filament\Schemas\Schema;
+use Filament\Schemas\Components\Section;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\DateTimePicker;
+use Filament\Schemas\Components\Grid;
+use Filament\Forms\Components\Toggle;
+use Filament\Forms\Components\FileUpload;
+use Filament\Actions\Action;
+use App\Filament\Clusters\Settings\SettingsCluster;
 use App\Filament\Traits\HasActiveIcon;
 use App\Services\Translator;
 use App\Settings\AppSettings;
 use Carbon\Carbon;
-use Filament\Actions\Action;
-use Filament\Forms;
-use Filament\Pages\Enums\SubNavigationPosition;
 use Filament\Pages\SettingsPage;
-use Filament\Schemas\Components\Grid;
-use Filament\Schemas\Components\Section;
-use Filament\Schemas\Schema;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
@@ -27,8 +32,8 @@ class AppSettingsPage extends SettingsPage
 {
     use HasActiveIcon;
     protected static string $settings = AppSettings::class;
-    protected static ?string $cluster = Settings::class;
-    protected static string | \BackedEnum | null $navigationIcon = "heroicon-o-cog-6-tooth";
+    protected static ?string $cluster = SettingsCluster::class;
+    protected static string | BackedEnum | null $navigationIcon = "heroicon-o-cog-6-tooth";
     protected static ?string $slug = "system";
     protected static ?SubNavigationPosition $subNavigationPosition = SubNavigationPosition::Top;
     public static function getNavigationLabel(): string {
@@ -48,49 +53,51 @@ class AppSettingsPage extends SettingsPage
             ->components([
                 Section::make(__("Event Details"))
                     ->collapsed()
+                    ->columnSpanFull()
                     ->columns(3)
                     ->schema(array(
-                        Forms\Components\TextInput::make("event_name")
+                        TextInput::make("event_name")
                             ->label("Event Name")
                             ->translateLabel(),
-                        Forms\Components\DateTimePicker::make("event_start")
+                        DateTimePicker::make("event_start")
                             ->label("Start Date")
                             ->translateLabel()
                             ->seconds(false)
                             ->dehydrateStateUsing(fn($state) => Carbon::parse($state)),
-                        Forms\Components\DateTimePicker::make("event_end")
+                        DateTimePicker::make("event_end")
                             ->label("End Date")
                             ->translateLabel()
                             ->seconds(false)
                             ->dehydrateStateUsing(fn($state) => Carbon::parse($state)),
-                        Forms\Components\DateTimePicker::make("show_schedule_date")
+                        DateTimePicker::make("show_schedule_date")
                             ->label("Show Schedule from")
                             ->translateLabel()
                             ->seconds(false)
                             ->dehydrateStateUsing(fn($state) => Carbon::parse($state)),
-                        Forms\Components\DateTimePicker::make("sig_application_deadline")
+                        DateTimePicker::make("sig_application_deadline")
                             ->label("SIG Application Deadline")
                             ->translateLabel()
                             ->seconds(false)
                             ->dehydrateStateUsing(fn($state) => Carbon::parse($state)),
-                        Forms\Components\TextInput::make("short_domain")
+                        TextInput::make("short_domain")
                             ->label("Short Domain")
                             ->dehydrateStateUsing(fn($state) => str_replace(["http://", "https://"], "", $state))
                             ->helperText(__("Used for conbook export / QR Codes, enter with trailing slash or path!"))
                             ->nullable(),
                         Grid::make()
                             ->columns(2)
+                            ->columnSpanFull()
                             ->schema(array(
-                                Forms\Components\Toggle::make("accept_sigs_after_deadline")
+                                Toggle::make("accept_sigs_after_deadline")
                                     ->label("Accept SIG applications after deadline")
                                     ->translateLabel()
                                     ->inline(false),
-                                Forms\Components\Toggle::make("paid_only")
+                                Toggle::make("paid_only")
                                     ->label("Signup requires paid ticket")
                                     ->translateLabel()
                                     ->inline(false),
                             )),
-                        Forms\Components\FileUpload::make("app_icon")
+                        FileUpload::make("app_icon")
                             ->label(__("Upload Logo"))
                             ->image()
                             ->disk("public")
@@ -113,9 +120,10 @@ class AppSettingsPage extends SettingsPage
                 Section::make("API Endpoints")
                     ->translateLabel()
                     ->collapsed()
+                    ->columnSpanFull()
                     ->columns(2)
                     ->schema([
-                        Forms\Components\TextInput::make("event_api")
+                        TextInput::make("event_api")
                             ->label("Signage Event API")
                             ->translateLabel()
                             ->readOnly()
@@ -126,7 +134,7 @@ class AppSettingsPage extends SettingsPage
                                       ->url($state)
                                       ->openUrlInNewTab();
                             }),
-                        Forms\Components\TextInput::make("location_api")
+                        TextInput::make("location_api")
                             ->label("Signage Location API")
                             ->translateLabel()
                             ->readOnly()
@@ -137,7 +145,7 @@ class AppSettingsPage extends SettingsPage
                                       ->url($state)
                                       ->openUrlInNewTab();
                             }),
-                        Forms\Components\TextInput::make("essentials_api")
+                        TextInput::make("essentials_api")
                             ->label("Signage Essentials API")
                             ->translateLabel()
                             ->dehydrated(false)
@@ -147,7 +155,7 @@ class AppSettingsPage extends SettingsPage
                                       ->url($state)
                                       ->openUrlInNewTab();
                             }),
-                        Forms\Components\TextInput::make("socials_api")
+                        TextInput::make("socials_api")
                             ->label("Signage Socials API")
                             ->translateLabel()
                             ->readOnly()
@@ -158,7 +166,7 @@ class AppSettingsPage extends SettingsPage
                                       ->url($state)
                                       ->openUrlInNewTab();
                             }),
-                        Forms\Components\TextInput::make("artshow_items_api")
+                        TextInput::make("artshow_items_api")
                             ->label("Art Show Items API")
                             ->translateLabel()
                             ->readOnly()
@@ -172,26 +180,27 @@ class AppSettingsPage extends SettingsPage
                     ]),
                 Section::make(__("LASSIE Settings"))
                     ->collapsed()
+                    ->columnSpanFull()
                     ->columns(3)
                     ->schema([
-                        Forms\Components\TextInput::make("lassie_api_key")
+                        TextInput::make("lassie_api_key")
                             ->label("LASSIE API Key")
                             ->string()
                             ->password()
                             ->revealable()
                             ->helperText(__("For retrieving Lost+Found DB")),
-                        Forms\Components\TextInput::make("lassie_con_id")
+                        TextInput::make("lassie_con_id")
                             ->label("LASSIE con_id")
                             ->nullable()
                             ->numeric(),
-                        Forms\Components\TextInput::make("lassie_con_event_id")
+                        TextInput::make("lassie_con_event_id")
                             ->label("LASSIE con_event_id")
                             ->nullable()
                             ->numeric(),
-                        Forms\Components\Toggle::make("lost_found_enabled")
+                        Toggle::make("lost_found_enabled")
                             ->label("Lost & Found Enabled")
                             ->translateLabel(),
-                        Forms\Components\Placeholder::make("export")
+                        TextEntry::make("export")
                             ->label("LASSIE Export")
                             ->hintAction(
                                 Action::make("open")
@@ -201,13 +210,14 @@ class AppSettingsPage extends SettingsPage
                     ]),
                 Section::make(__("Telegram Settings"))
                     ->collapsed()
+                    ->columnSpanFull()
                     ->columns(2)
                     ->schema([
-                        Forms\Components\TextInput::make("telegram_bot_name")
+                        TextInput::make("telegram_bot_name")
                             ->label("Telegram Bot Name")
                             ->nullable()
                             ->string(),
-                        Forms\Components\TextInput::make("telegram_bot_token")
+                        TextInput::make("telegram_bot_token")
                             ->label("Telegram Bot Token")
                             ->password()
                             ->revealable()
@@ -218,7 +228,7 @@ class AppSettingsPage extends SettingsPage
                     ->collapsed()
                     ->columns(1)
                     ->schema([
-                        Forms\Components\TextInput::make("barq_jwt")
+                        TextInput::make("barq_jwt")
                             ->label("Barq API JWT")
                             ->password()
                             ->revealable()
@@ -227,15 +237,16 @@ class AppSettingsPage extends SettingsPage
                     ]),
                 Section::make(__("DeepL Settings"))
                     ->collapsed()
+                    ->columnSpanFull()
                     ->columns(2)
                     ->schema([
-                        Forms\Components\TextInput::make("deepl_api_key")
+                        TextInput::make("deepl_api_key")
                             ->password()
                             ->revealable()
                             ->label("DeepL API Key")
                             ->nullable()
                             ->string(),
-                        Forms\Components\TextInput::make("deepl_usage")
+                        TextInput::make("deepl_usage")
                             ->label("DeepL Usage")
                             ->formatStateUsing(function() {
                                 return Cache::remember("deepl_usage", 300, function() {
@@ -247,13 +258,13 @@ class AppSettingsPage extends SettingsPage
                             })
                             ->readOnly()
                             ->dehydrated(false),
-                        Forms\Components\TextInput::make("deepl_source_lang")
+                        TextInput::make("deepl_source_lang")
                             ->string()
                             ->helperText(
                                 new HtmlString('<a href="https://developers.deepl.com/docs/v/de/resources/supported-languages" target="_blank">'.__("Supported languages").'</a>')
                             )
                             ->required(),
-                        Forms\Components\TextInput::make("deepl_target_lang")
+                        TextInput::make("deepl_target_lang")
                             ->string()
                             ->required(),
                     ]),

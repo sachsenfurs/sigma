@@ -3,25 +3,18 @@ import laravel from 'laravel-vite-plugin';
 import vue from '@vitejs/plugin-vue';
 import tailwindcss from '@tailwindcss/vite';
 
-function manualChunks(id) {
-    if (id.includes('node_modules/vue/') || id.includes('node_modules/laravel-vue-i18n/')) {
-        return 'vue';
-    }
-
-    if (id.includes('node_modules/axios/')) {
-        return 'axios';
-    }
-
-    if (id.includes('node_modules/jquery/')) {
-        return 'jquery';
-    }
-}
-
 export default defineConfig({
     plugins: [
         tailwindcss(),
         laravel({
-            input: ['resources/css/app.css', 'resources/js/app.js', 'resources/sass/app.scss', 'resources/css/filament/admin/theme.css'],
+            input: [
+                'resources/css/app.css',
+                'resources/js/site.js',
+                'resources/js/schedule-list.js',
+                'resources/js/schedule-calendar.js',
+                'resources/sass/app.scss',
+                'resources/css/filament/admin/theme.css',
+            ],
             refresh: true,
         }),
         vue({
@@ -33,16 +26,24 @@ export default defineConfig({
             // },
         }),
     ],
-    build: {
-        rollupOptions: {
-            output: {
-                manualChunks,
-            }
-        }
-    },
     server: {
         cors: {
             origin: "*",
         }
-    }
+    },
+    build: {
+        rolldownOptions: {
+            checks: {
+                pluginTimings: false,
+            },
+        },
+    },
+    css: {
+        preprocessorOptions: {
+            scss: {
+                quietDeps: true,
+                silenceDeprecations: ['color-functions', 'import'],
+            },
+        },
+    },
 });

@@ -2,13 +2,13 @@
 
 namespace App\Enums;
 
+use Filament\Actions\BulkAction;
+use Filament\Actions\Action;
 use App\Enums\Attributes\Color;
+use App\Enums\Attributes\Style;
 use App\Enums\Attributes\Icon;
 use App\Enums\Attributes\Name;
-use App\Enums\Attributes\Style;
 use App\Enums\Traits\AttributableEnum;
-use Filament\Actions\Action;
-use Filament\Actions\BulkAction;
 use Filament\Forms\Components\Radio;
 use Filament\Support\Colors\Color as FilamentColor;
 use Filament\Support\Contracts\HasColor;
@@ -65,9 +65,10 @@ enum Approval: int implements HasLabel, HasColor, HasIcon
 
     /**
      * Filament Bulk Action
-     * @return Action
+     * @param array $extraComponents
+     * @return BulkAction
      */
-    public static function getBulkAction($extraComponents=[]): BulkAction {
+    public static function getBulkAction(array $extraComponents=[]): BulkAction {
         return BulkAction::make("approval")
             ->icon("heroicon-o-question-mark-circle")
             ->translateLabel()

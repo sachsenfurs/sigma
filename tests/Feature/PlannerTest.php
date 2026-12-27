@@ -5,9 +5,10 @@ namespace Tests\Feature;
 use App\Enums\Approval;
 use App\Enums\Permission;
 use App\Enums\PermissionLevel;
-use App\Filament\Resources\ShiftResource\Widgets\ShiftPlannerWidget;
-use App\Filament\Resources\TimetableEntryResource\Widgets\SigPlannerWidget;
+use App\Filament\Resources\Shifts\Widgets\ShiftPlannerWidget;
+use App\Filament\Resources\TimetableEntries\Widgets\SigPlannerWidget;
 use App\Models\Shift;
+use App\Filament\Resources\TimetableEntries\Widgets\UnprocessedSigEvents;
 use App\Models\ShiftType;
 use App\Models\SigEvent;
 use App\Models\SigLocation;
@@ -61,6 +62,32 @@ class PlannerTest extends TestCase
             ->call('onDateSelect', $entry->start->toIso8601String(), $entry->end->toIso8601String(), false, null, ['id' => $location->id])
             ->assertActionMounted('create')
             ->assertSchemaStateSet(['sig_location_id' => $location->id]);
+    }
+
+    public function test_an_unprocessed_sig_is_preselected_when_scheduling_it(): void
+    {
+        $event = SigEvent::factory()->create([
+            'approval' => Approval::APPROVED,
+            'duration' => 45,
+            'private_group_ids' => null,
+        ]);
+        $location = SigLocation::factory()->create();
+        $start = now()->addDay()->setTime(16, 0);
+
+        Livewire::test(UnprocessedSigEvents::class)
+            ->mountTableAction('create', $event)
+            ->assertTableActionDataSet(['sig_event_id' => $event->id])
+            ->setTableActionData([
+                'sig_location_id' => $location->id,
+                'entries' => [[
+                    'start' => $start->toDateTimeString(),
+                    'end' => $start->copy()->addMinutes(45)->toDateTimeString(),
+                ]],
+            ])
+            ->callMountedTableAction()
+            ->assertHasNoTableActionErrors();
+
+        $this->assertSame($location->id, $event->timetableEntries()->sole()->sig_location_id);
     }
 
     public function test_shift_calendar_shows_the_department_and_preserves_local_time(): void

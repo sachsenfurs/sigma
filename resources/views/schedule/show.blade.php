@@ -71,7 +71,7 @@
 
                 @can("update", $entry->sigEvent)
                     <div class="text-end">
-                        <a href="{{ App\Filament\Resources\SigEventResource::getUrl('edit', ['record' => $entry->sigEvent]) }}">
+                        <a href="{{ App\Filament\Resources\SigEvents\SigEventResource::getUrl('edit', ['record' => $entry->sigEvent]) }}">
                             <i class="bi bi-pencil"></i>
                             {{ __("Edit") }}
                         </a>

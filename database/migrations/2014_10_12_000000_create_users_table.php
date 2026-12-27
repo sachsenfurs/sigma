@@ -16,7 +16,7 @@ return new class extends Migration
         Schema::create('users', function (Blueprint $table) {
             $table->id();
             $table->string('name');
-            $table->string('email');
+            $table->string('email')->nullable();
             //$table->timestamp('email_verified_at')->nullable();
             $table->string('refresh_token', 1000)->nullable();
             $table->dateTime('token_updated_at')->nullable();
@@ -28,7 +28,6 @@ return new class extends Migration
             $table->json("groups")->default(json_encode([]));
             $table->string("avatar")->nullable();
             $table->string("avatar_thumb")->nullable();
-            $table->string("email")->nullable()->change();
             $table->json("notification_channels")->default(json_encode([]));
             $table->string("telegram_user_id")->nullable();
 

@@ -2,11 +2,11 @@
 
 namespace App\Filament\Actions;
 
-use App\Services\Translator;
-use App\Settings\AppSettings;
 use Filament\Actions\Action;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
+use App\Services\Translator;
+use App\Settings\AppSettings;
 
 class TranslateAction extends ServiceAction
 {
@@ -45,7 +45,7 @@ class TranslateAction extends ServiceAction
              ->label(__("Translate from :LANGUAGE", ['language' => $fromLang]))
              ->icon('heroicon-o-language')
              ->action(function(Get $get, Set $set) use ($toLang, $fromLang, $fromComponent, $toComponent) {
-                 if (!app(AppSettings::class)->deepl_api_key) {
+                 if(!app(AppSettings::class)->deepl_api_key) {
                      self::notAvailable();
                      return;
                  }

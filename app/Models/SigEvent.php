@@ -22,7 +22,6 @@ class SigEvent extends Model
     use HasFactory, HasTimetableEntries, HasChats;
 
     protected $casts = [
-        'languages' => 'array',
         'approval' => Approval::class,
         'attributes' => 'array',
         'private_group_ids' => 'array',
@@ -77,7 +76,8 @@ class SigEvent extends Model
 
     public function languages(): Attribute {
         return Attribute::make(
-            get: fn(string $value) => collect(json_decode($value))->sort()->toArray()
+            get: fn (?string $value) => collect($this->fromJson($value))->sort()->values()->all(),
+            set: fn (?array $value) => $this->castAttributeAsJson('languages', array_values($value ?? [])),
         );
     }
 

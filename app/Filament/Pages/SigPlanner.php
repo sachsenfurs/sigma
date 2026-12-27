@@ -2,9 +2,9 @@
 
 namespace App\Filament\Pages;
 
-use App\Filament\Clusters\SigPlanning;
-use App\Filament\Resources\TimetableEntryResource\Widgets\SigPlannerWidget;
-use App\Filament\Resources\TimetableEntryResource\Widgets\UnprocessedSigEvents;
+use App\Filament\Clusters\SigPlanning\SigPlanningCluster;
+use App\Filament\Resources\TimetableEntries\Widgets\SigPlannerWidget;
+use App\Filament\Resources\TimetableEntries\Widgets\UnprocessedSigEvents;
 use App\Filament\Traits\HasActiveIcon;
 use App\Models\TimetableEntry;
 use Filament\Pages\Enums\SubNavigationPosition;
@@ -22,7 +22,7 @@ class SigPlanner extends Page
     protected string $view = 'filament.resources.timetable-entry-resource.pages.sig-planner';
     protected static ?SubNavigationPosition $subNavigationPosition = SubNavigationPosition::Top;
 
-    protected static ?string $cluster = SigPlanning::class;
+    protected static ?string $cluster = SigPlanningCluster::class;
 
     public function getHeading(): string|Htmlable {
         return __("Planner View");
